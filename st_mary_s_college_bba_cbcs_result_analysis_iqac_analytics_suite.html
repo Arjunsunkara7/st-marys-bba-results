@@ -1,0 +1,3024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>St. Mary's College — BBA CBCS Result Analysis &amp; IQAC Analytics Suite</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable for direct client-side PDF download -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --smc-blue: #1B4E9B;
+      --smc-blue-dark: #143A75;
+      --smc-lime: #9EC22C;
+      --smc-lime-dark: #7EA31E;
+      --smc-bg: #F8FAFC;
+      --smc-surface: #FFFFFF;
+      --smc-border: #E2E8F0;
+      --smc-text: #0F172A;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--smc-bg);
+      color: var(--smc-text);
+    }
+
+    .smc-topbar {
+      background-color: var(--smc-surface);
+      border-bottom: 1px solid var(--smc-border);
+    }
+
+    .smc-card {
+      background-color: var(--smc-surface);
+      border: 1px solid var(--smc-border);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .smc-btn-primary {
+      background-color: var(--smc-blue);
+      color: #FFFFFF;
+      transition: background-color 0.16s ease;
+    }
+    .smc-btn-primary:hover {
+      background-color: var(--smc-blue-dark);
+    }
+
+    .smc-pill-toggle {
+      transition: all 0.15s ease;
+    }
+    .smc-pill-toggle.active {
+      background-color: var(--smc-blue);
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(27, 78, 155, 0.25);
+    }
+
+    .smc-tab {
+      position: relative;
+      transition: color 0.15s ease;
+    }
+    .smc-tab.active {
+      color: var(--smc-blue);
+      font-weight: 700;
+    }
+    .smc-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(90deg, var(--smc-lime) 0%, var(--smc-blue) 100%);
+    }
+
+    .grade-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 0.35rem center;
+      background-size: 0.8rem;
+      padding-right: 1.35rem;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+
+    /* Clean Print-Sheet Mode */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 9mm 10mm 11mm 10mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 9.5pt !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-expand {
+        display: block !important;
+      }
+      .print-avoid-break {
+        page-break-inside: avoid;
+      }
+      .smc-card {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 6px !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 8pt !important;
+      }
+      th, td {
+        padding: 4px 5px !important;
+        border: 1px solid #CBD5E1 !important;
+      }
+      th {
+        background-color: #1B4E9B !important;
+        color: #FFFFFF !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md no-print"></div>
+
+  <!-- Print-Only Institutional Letterhead -->
+  <div class="hidden print-only border-b-2 border-[#1B4E9B] pb-3 mb-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="Stmarys-College-Hyderabad-logo.png" alt="St. Mary's College Hyderabad Logo" class="h-14 w-auto object-contain shrink-0" onerror="this.style.display='none'" />
+        <div>
+          <h1 class="text-lg font-extrabold text-[#1B4E9B] uppercase tracking-wide">St. Mary's College, Yousufguda, Hyderabad</h1>
+          <p class="text-xs font-semibold text-slate-600">Department of Business Management (BBA — Affiliated to Osmania University)</p>
+        </div>
+      </div>
+      <div class="text-right text-xs text-slate-700">
+        <p class="font-bold text-[#1B4E9B]">CBCS Result Analysis &amp; IQAC Report</p>
+        <p id="printMetaLine" class="font-medium"></p>
+        <p id="printDateLine" class="text-[10px] text-slate-500"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Brand Header & Two Clean Dropdown Menus -->
+  <header class="smc-topbar sticky top-0 z-40 no-print">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Identity with Exact Official St. Mary's College Logo -->
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="Stmarys-College-Hyderabad-logo.png" alt="St. Mary's College Hyderabad Logo" class="h-12 w-auto object-contain shrink-0" onerror="this.style.display='none'" />
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-[#1B4E9B] truncate">St. Mary's College</span>
+            <span class="hidden sm:inline-block h-4 w-[1px] bg-slate-300"></span>
+            <span class="hidden sm:inline-block text-sm font-bold text-slate-800 truncate">BBA CBCS Result Analysis Studio</span>
+          </div>
+          <p class="text-[11px] text-slate-500 truncate">Dept. of Business Management • Yousufguda, Hyderabad • Osmania University CBCS</p>
+        </div>
+      </div>
+
+      <!-- Two Clean Action Dropdown Menus ONLY -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Dropdown 1: Data & Sync -->
+        <div class="relative" id="dropdownDataWrap">
+          <button type="button" onclick="toggleMenu('menuData')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition">
+            <svg class="w-4 h-4 text-[#1B4E9B]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7M4 7c0-2 1-3 3-3h10c2 0 3 1 3 3M4 7h16M9 12h6"/></svg>
+            <span>Data &amp; Sync</span>
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+
+          <div id="menuData" class="hidden absolute right-0 mt-2 w-64 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50 text-xs">
+            <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Import &amp; Section Merge</div>
+            <label class="cursor-pointer flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium">
+              <span class="w-2 h-2 rounded-full bg-[#1B4E9B]"></span>
+              <span>Import Section JSON</span>
+              <input type="file" accept=".json" class="hidden" onchange="handleFileImport(event, 'json')" />
+            </label>
+            <label class="cursor-pointer flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium">
+              <span class="w-2 h-2 rounded-full bg-[#7EA31E]"></span>
+              <span>Import Excel (.xlsx)</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileImport(event, 'xlsx')" />
+            </label>
+            <label class="cursor-pointer flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-700 font-medium">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>Merge Sections (A + B + C) Multi-File JSON</span>
+              <input type="file" accept=".json" multiple class="hidden" onchange="handleMultiJsonMerge(event)" />
+            </label>
+            <div class="my-1 border-t border-slate-100"></div>
+            <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Workspace State</div>
+          <div id="menuExport" class="hidden absolute right-0 mt-2 w-64 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-50 text-xs">
+            <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Official HOD &amp; IQAC Deliverables</div>
+            <button type="button" onclick="exportMultiSheetExcel()" class="w-full text-left flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-800 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-[#7EA31E]"></span>
+              <span>Export Multi-Sheet Excel (.xlsx)</span>
+            </button>
+            <button type="button" onclick="downloadOfficialPdfReport()" class="w-full text-left flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-800 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-[#1B4E9B]"></span>
+              <span>Download Official PDF Report (.pdf)</span>
+            </button>
+            <button type="button" onclick="triggerCleanPrint()" class="w-full text-left flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-600 font-medium">
+              <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+              <span>Browser Print Preview</span>
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button type="button" onclick="backupSectionJson()" class="w-full text-left flex items-center gap-2.5 px-3.5 py-2 hover:bg-slate-50 text-slate-600 font-medium">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span>Backup Section JSON</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Filter & 3-Tab Navigation Strip -->
+    <div class="bg-slate-50/80 border-t border-slate-200/80">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- 3-Tab Navigation -->
+        <nav class="flex items-center gap-5 border-b lg:border-b-0 border-slate-200 pb-1.5 lg:pb-0 overflow-x-auto">
+          <button type="button" id="tabBtn-studio" onclick="switchTab('studio')" class="smc-tab active text-xs py-1.5 whitespace-nowrap">
+            1. Visual Analytics Studio
+          </button>
+          <button type="button" id="tabBtn-entry" onclick="switchTab('entry')" class="smc-tab text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 whitespace-nowrap">
+            2. Marks Entry &amp; OU Portal Paste
+          </button>
+          <button type="button" id="tabBtn-audit" onclick="switchTab('audit')" class="smc-tab text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 whitespace-nowrap">
+            3. Revaluation &amp; Audit Rosters
+          </button>
+        </nav>
+
+        <!-- Compact Context Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="batchRegSelect" onchange="onRegOrSemChange()" aria-label="Batch and Regulation" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B4E9B]">
+            <option value="R25">2025–28 (R25 • 132 Cr)</option>
+            <option value="R26">2026–29+ (R26 • 132 Cr)</option>
+          </select>
+
+          <select id="semesterSelect" onchange="onRegOrSemChange()" aria-label="Semester" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B4E9B]">
+            <option value="1">Sem I (Year 1)</option>
+            <option value="2" selected>Sem II (Year 1)</option>
+            <option value="3">Sem III (Year 2)</option>
+            <option value="4">Sem IV (Year 2)</option>
+            <option value="5">Sem V (Year 3 • Spec)</option>
+            <option value="6">Sem VI (Year 3 • Spec)</option>
+          </select>
+
+          <select id="scopeFilterSelect" onchange="onScopeChange()" aria-label="Cohort or Teaching Group Scope" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 max-w-[270px] focus:outline-none focus:ring-2 focus:ring-[#1B4E9B]"></select>
+
+          <!-- Stage Segmented Pill (Reactive across Studio, Entry & Audit) -->
+          <div class="inline-flex rounded-lg bg-slate-200/90 p-0.5 border border-slate-300" role="group" aria-label="Result Stage">
+            <button type="button" id="btnStageRegular" onclick="setStage('regular')" class="smc-pill-toggle active px-3 py-1 rounded-md text-[11px] font-bold">
+              Regular
+            </button>
+            <button type="button" id="btnStageReval" onclick="setStage('reval')" class="smc-pill-toggle px-3 py-1 rounded-md text-[11px] font-bold text-slate-700 hover:text-slate-900">
+              Post-Revaluation
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Stage Banner (Makes Regular vs Post-Revaluation switching unmistakable) -->
+  <div id="stageContextBanner" class="bg-[#1B4E9B]/8 border-b border-[#1B4E9B]/15 no-print">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2">
+        <span id="stageBannerDot" class="w-2.5 h-2.5 rounded-full bg-[#1B4E9B]"></span>
+        <span id="stageBannerText" class="font-bold text-[#1B4E9B]">ACTIVE VIEW: REGULAR SEMESTER RESULTS</span>
+        <span class="text-slate-400">•</span>
+        <span id="scopeBannerText" class="font-semibold text-slate-700">Scope: All Sections Combined (A + B + C)</span>
+      </div>
+      <div class="text-[11px] text-slate-600" id="stageBannerHint">
+        Toggle <strong>Regular / Post-Revaluation</strong> above to switch live calculations, charts, and grade entry sheets.
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: VISUAL ANALYTICS STUDIO (DEFAULT LANDING VIEW)                 -->
+    <!-- ===================================================================== -->
+    <section id="panel-studio" class="space-y-5">
+      <!-- Top Row: 6 Crisp KPI Cards with Delta Indicators -->
+      <div id="kpiRow" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+      <!-- 2x2 Interactive Studio Visualization Canvas -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- CARD A: Subject & Teaching-Group Performance Studio -->
+        <div class="smc-card p-4 flex flex-col justify-between print-avoid-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#1B4E9B]"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Subject &amp; Teaching-Group Studio</h2>
+              </div>
+              <p id="cardASubtitle" class="text-[11px] text-slate-500 mt-0.5">Ranked Pass % vs. 75% Departmental Target (Click bar to inspect)</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 no-print">
+              <button type="button" id="toggleA-benchmark" onclick="setChartMode('A', 'benchmark')" class="smc-pill-toggle active px-2.5 py-1 rounded-md text-[11px] font-semibold">Ranked Benchmark</button>
+              <button type="button" id="toggleA-dumbbell" onclick="setChartMode('A', 'dumbbell')" class="smc-pill-toggle px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600">RV Lift Delta</button>
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="canvasCardA"></canvas>
+          </div>
+        </div>
+
+        <!-- CARD B: Backlog-Risk & Student Outcome Breakdown -->
+        <div class="smc-card p-4 flex flex-col justify-between print-avoid-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#7EA31E]"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Backlog-Risk &amp; Outcome Studio</h2>
+              </div>
+              <p id="cardBSubtitle" class="text-[11px] text-slate-500 mt-0.5">Student risk tiers by backlog load (Click tier to filter students)</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 no-print">
+              <button type="button" id="toggleB-risk" onclick="setChartMode('B', 'risk')" class="smc-pill-toggle active px-2.5 py-1 rounded-md text-[11px] font-semibold">Backlog Severity</button>
+              <button type="button" id="toggleB-sgpa" onclick="setChartMode('B', 'sgpa')" class="smc-pill-toggle px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600">SGPA Bands</button>
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="canvasCardB"></canvas>
+          </div>
+        </div>
+
+        <!-- CARD C: Cross-Section & Gender Equity Studio -->
+        <div class="smc-card p-4 flex flex-col justify-between print-avoid-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#1B4E9B]"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Cross-Section &amp; Equity Studio</h2>
+              </div>
+              <p id="cardCSubtitle" class="text-[11px] text-slate-500 mt-0.5">Sections A, B &amp; C comparison across Registered, Appeared &amp; SGPA</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 no-print">
+              <button type="button" id="toggleC-sections" onclick="setChartMode('C', 'sections')" class="smc-pill-toggle active px-2.5 py-1 rounded-md text-[11px] font-semibold">Sections A vs B vs C</button>
+              <button type="button" id="toggleC-gender" onclick="setChartMode('C', 'gender')" class="smc-pill-toggle px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600">Gender Equity</button>
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="canvasCardC"></canvas>
+          </div>
+        </div>
+
+        <!-- CARD D: Grade Spectrum & Quality Index -->
+        <div class="smc-card p-4 flex flex-col justify-between print-avoid-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#7EA31E]"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Grade Spectrum &amp; Quality Index</h2>
+              </div>
+              <p id="cardDSubtitle" class="text-[11px] text-slate-500 mt-0.5">OU CBCS Grade distribution (O to AB) across active evaluations</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 no-print">
+              <button type="button" id="toggleD-spectrum" onclick="setChartMode('D', 'spectrum')" class="smc-pill-toggle active px-2.5 py-1 rounded-md text-[11px] font-semibold">Grade Spectrum</button>
+              <button type="button" id="toggleD-honors" onclick="setChartMode('D', 'honors')" class="smc-pill-toggle px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600">Distinction Share (O+A+)</button>
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="canvasCardD"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Drill-Down Strip ("Active Selection Inspector") -->
+      <div class="smc-card overflow-hidden no-print">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#1B4E9B]/10 text-[#1B4E9B]">Active Selection Inspector</span>
+            <span id="inspectorLabel" class="text-xs font-semibold text-slate-800">Showing All Active Students in Current Scope</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="clearDrilldownBtn" onclick="clearDrilldown()" class="hidden px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition">
+              Clear Chart Filter &times;
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-60">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">HT Number</th>
+                <th class="px-3 py-2">Student Name</th>
+                <th class="px-2.5 py-2 text-center">Sec</th>
+                <th class="px-2.5 py-2">Lang / Track</th>
+                <th class="px-2.5 py-2 text-center">Status</th>
+                <th class="px-2.5 py-2 text-center">SGPA</th>
+                <th class="px-3 py-2">Remarks / Subject Detail</th>
+              </tr>
+            </thead>
+            <tbody id="inspectorTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Progressive Disclosure Section 1: Subject-Wise Faculty Performance Table -->
+      <details class="smc-card overflow-hidden group" open>
+        <summary class="cursor-pointer list-none px-4 py-3 bg-white hover:bg-slate-50/70 flex items-center justify-between border-b border-slate-200">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-md bg-[#1B4E9B] text-white text-xs font-bold flex items-center justify-center">1</span>
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B4E9B]">Subject-Wise Faculty Performance &amp; Grade Matrix</h3>
+              <p class="text-[11px] text-slate-500">Faculty accountability table with Registered vs. Appeared pass percentages and O–D grade counts</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-[#1B4E9B] no-print group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="overflow-x-auto print-expand">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-[#1B4E9B] text-white">
+              <tr>
+                <th class="px-3 py-2">Code</th>
+                <th class="px-3 py-2">Course Title</th>
+                <th class="px-2 py-2 text-center">Cr</th>
+                <th class="px-2.5 py-2">Teaching Group</th>
+                <th class="px-3 py-2">Faculty Name</th>
+                <th class="px-2 py-2 text-center">Regd</th>
+                <th class="px-2 py-2 text-center">App</th>
+                <th class="px-2 py-2 text-center">Pass</th>
+                <th class="px-2 py-2 text-center">Fail</th>
+                <th class="px-2 py-2 text-center">AB</th>
+                <th class="px-2.5 py-2 text-center">Pass % (Reg)</th>
+                <th class="px-2.5 py-2 text-center">Pass % (App)</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">O</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">A+</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">A</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">B+</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">B</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">C</th>
+                <th class="px-1.5 py-2 text-center bg-[#143A75]">D</th>
+              </tr>
+            </thead>
+            <tbody id="facultySummaryBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <!-- Progressive Disclosure Section 2: IQAC & NAAC Summary Tables -->
+      <details class="smc-card overflow-hidden group">
+        <summary class="cursor-pointer list-none px-4 py-3 bg-white hover:bg-slate-50/70 flex items-center justify-between border-b border-slate-200">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-md bg-[#7EA31E] text-white text-xs font-bold flex items-center justify-center">2</span>
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">IQAC &amp; NAAC Official Summary Tables (Class Strength, SGPA Bands, Gender &amp; Sections)</h3>
+              <p class="text-[11px] text-slate-500">Auto-expands on Print / Save PDF for Exam Branch &amp; IQAC filing</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-slate-600 no-print group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 print-expand">
+          <!-- Table 2A: Class Strength & SGPA Bands -->
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-xs font-bold text-[#1B4E9B]">Cohort Strength, Attrition &amp; SGPA Band Summary</div>
+            <table class="w-full text-xs text-left">
+              <thead class="bg-[#1B4E9B] text-white">
+                <tr>
+                  <th class="px-3 py-2">Metric / SGPA Tier</th>
+                  <th class="px-3 py-2 text-center">Count</th>
+                  <th class="px-3 py-2 text-center">% of Regd.</th>
+                </tr>
+              </thead>
+              <tbody id="iqacStrengthBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+
+          <!-- Table 2B: Cross-Section & Gender Equity Table -->
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 text-xs font-bold text-[#1B4E9B]">Cross-Section (A/B/C) &amp; Gender Equity Breakdown</div>
+            <table class="w-full text-xs text-left">
+              <thead class="bg-[#1B4E9B] text-white">
+                <tr>
+                  <th class="px-3 py-2">Cohort Slice</th>
+                  <th class="px-2.5 py-2 text-center">Regd</th>
+                  <th class="px-2.5 py-2 text-center">App</th>
+                  <th class="px-2.5 py-2 text-center">Pass</th>
+                  <th class="px-2.5 py-2 text-center">Pass % (Reg)</th>
+                  <th class="px-2.5 py-2 text-center">Avg SGPA</th>
+                </tr>
+              </thead>
+              <tbody id="iqacSliceBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: MARKS ENTRY & OU PORTAL PASTE                                  -->
+    <!-- ===================================================================== -->
+    <section id="panel-entry" class="hidden space-y-4 no-print">
+      <!-- Collapsible OU Portal Quick-Paste Parser Drawer -->
+      <details class="smc-card overflow-hidden border-l-4 border-l-[#9EC22C]" open>
+        <summary class="cursor-pointer list-none px-4 py-3 bg-white hover:bg-slate-50 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#9EC22C]/25 text-slate-900">OU Portal Quick-Paste</span>
+            <span class="text-xs font-bold text-[#1B4E9B]">Paste Student Result Directly from osmania.ac.in</span>
+          </div>
+          <span class="text-xs text-slate-500">Toggle Drawer ▾</span>
+        </summary>
+        <div class="p-4 pt-2 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 space-y-2 text-xs text-slate-600">
+            <p>Copy the student's result screen from <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">osmania.ac.in</span> (<kbd class="px-1 py-0.5 bg-slate-200 rounded text-[10px]">Ctrl+A</kbd> → <kbd class="px-1 py-0.5 bg-slate-200 rounded text-[10px]">Ctrl+C</kbd>) and paste it on the right. The parser extracts the <strong>12-digit Hall Ticket No.</strong>, assigns grades to the active stage, and verifies the OU SGPA.</p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" onclick="parseOuPortalPaste()" class="px-3.5 py-2 rounded-lg smc-btn-primary text-xs font-semibold">Parse &amp; Apply Grades</button>
+              <button type="button" onclick="fillSamplePortalSnippet()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">Load Sample Snippet</button>
+              <button type="button" onclick="document.getElementById('portalPasteArea').value=''" class="px-2.5 py-2 text-xs text-slate-500 hover:text-slate-800">Clear</button>
+            </div>
+            <div id="portalParseStatus" class="text-xs font-medium pt-1"></div>
+          </div>
+          <div class="lg:col-span-7">
+            <textarea id="portalPasteArea" rows="4" placeholder="Paste Osmania University result text here (e.g., Hall Ticket No. 120925684139, 201 ENGLISH 2 5 A+, 211 FRENCH 2 5 O, PASSED-9.6)..." class="w-full text-xs font-mono p-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4E9B]"></textarea>
+          </div>
+        </div>
+      </details>
+
+      <!-- Sub-Filter & Roster Management Bar -->
+      <div class="smc-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- View Mode Toggle -->
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              <button type="button" id="entryMode-mentor" onclick="setEntryMode('mentor')" class="smc-pill-toggle active px-2.5 py-1.5 rounded-md text-xs font-semibold">Section Mentor View</button>
+              <button type="button" id="entryMode-faculty" onclick="setEntryMode('faculty')" class="smc-pill-toggle px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-600">Faculty Subject/Group View</button>
+            </div>
+
+            <select id="facultySubjectQuickSelect" onchange="onFacultyQuickSelect()" class="hidden text-xs font-semibold bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 text-indigo-950"></select>
+
+            <input type="text" id="entrySearchInput" oninput="renderEntryMatrix()" placeholder="Search HT No. or Student Name..." class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 w-52 focus:outline-none focus:ring-2 focus:ring-[#1B4E9B]" />
+
+            <select id="entryStatusFilter" onchange="renderEntryMatrix()" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">
+              <option value="ALL">All Statuses</option>
+              <option value="PASS">PASS</option>
+              <option value="PROMOTED">PROMOTED</option>
+              <option value="DETAINED">DETAINED</option>
+              <option value="LEFT">LEFT</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="openCourseConfigModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              Configure Subjects / Faculty
+            </button>
+            <button type="button" onclick="openStudentModal()" class="px-3 py-1.5 rounded-lg smc-btn-primary text-xs font-semibold">
+              + Add Student
+            </button>
+          </div>
+        </div>
+
+        <!-- Guardrail Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/80">
+          <div>
+            <span class="inline-block w-3 h-3 rounded bg-slate-200 border border-slate-300 align-middle mr-1"></span>
+            <span>Grey shaded cells indicate unselected electives/tracks and are locked to prevent data-entry errors.</span>
+          </div>
+          <div class="font-semibold text-[#1B4E9B]">
+            OU CBCS Rule: Numeric SGPA shown only on All-Clear PASS; F/AB displays PROMOTED.
+          </div>
+        </div>
+
+        <!-- Editable Grade Matrix -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left">
+            <thead id="entryMatrixHead" class="bg-[#1B4E9B] text-white"></thead>
+            <tbody id="entryMatrixBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: REVALUATION & AUDIT ROSTERS                                    -->
+    <!-- ===================================================================== -->
+    <section id="panel-audit" class="hidden space-y-5">
+      <!-- Revaluation Impact KPI Cards -->
+      <div id="revalImpactKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 print-avoid-break"></div>
+
+      <!-- Sub-Tabs for Actionable Audit Rosters -->
+      <div class="smc-card overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="auditSub-reval" onclick="setAuditSubTab('reval')" class="smc-pill-toggle active px-3 py-1.5 rounded-lg text-xs font-semibold">
+              (a) Revaluation Changes Log
+            </button>
+            <button type="button" id="auditSub-toppers" onclick="setAuditSubTab('toppers')" class="smc-pill-toggle px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60">
+              (b) Toppers &amp; Distinction List
+            </button>
+            <button type="button" id="auditSub-backlogs" onclick="setAuditSubTab('backlogs')" class="smc-pill-toggle px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60">
+              (c) Failures &amp; Backlog Intervention
+            </button>
+            <button type="button" id="auditSub-absentees" onclick="setAuditSubTab('absentees')" class="smc-pill-toggle px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60">
+              (d) Absentees (AB) &amp; Left Audit
+            </button>
+          </div>
+          <div class="text-[11px] font-medium text-slate-500" id="auditRosterCountBadge"></div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead id="auditRosterHead" class="bg-[#1B4E9B] text-white"></thead>
+            <tbody id="auditRosterBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Print-Only 4-Column Departmental Sign-Off Block -->
+    <div class="hidden print-only pt-8 mt-6 border-t border-slate-300">
+      <div class="grid grid-cols-4 gap-6 text-center text-xs font-semibold text-slate-800 pt-6">
+        <div><div class="border-t border-slate-500 pt-1.5 mx-3">Class Mentor</div></div>
+        <div><div class="border-t border-slate-500 pt-1.5 mx-3">Head of Department</div></div>
+        <div><div class="border-t border-slate-500 pt-1.5 mx-3">Controller of Examinations / Exam Branch</div></div>
+        <div><div class="border-t border-slate-500 pt-1.5 mx-3">IQAC Coordinator</div></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal 1: Add / Edit Student -->
+  <div id="studentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#1B4E9B] text-white flex items-center justify-between">
+        <h3 class="text-sm font-bold" id="studentModalHeading">Add Student to Master Roster</h3>
+        <button type="button" onclick="closeStudentModal()" class="text-white/80 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="handleSaveStudent(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="stuOrigHt" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">12-Digit OU Hall Ticket No. *</label>
+            <input type="text" id="stuHt" required placeholder="120925684001" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Student Full Name *</label>
+            <input type="text" id="stuName" required placeholder="RIKISHA AGARWAL" class="w-full px-3 py-2 rounded-lg border border-slate-300 uppercase" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Gender</label>
+            <select id="stuGender" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="F">Female (F)</option>
+              <option value="M">Male (M)</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Home Section</label>
+            <select id="stuSection" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Roll Status</label>
+            <select id="stuStatus" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="LEFT">LEFT (Discontinued)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Second Language (Sem I–IV)</label>
+            <select id="stuLang" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Sanskrit">Sanskrit</option>
+              <option value="Hindi">Hindi</option>
+              <option value="French">French</option>
+              <option value="Arabic">Arabic</option>
+              <option value="Telugu">Telugu</option>
+              <option value="Urdu">Urdu</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Year 3 Specialization / Track</label>
+            <select id="stuTrack" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="Business Analytics">Business Analytics</option>
+              <option value="Finance">Finance</option>
+              <option value="Marketing">Marketing</option>
+              <option value="EDI">Entrepreneurship (EDI)</option>
+              <option value="HR">Human Resource (HR)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Year 3 Teaching Group</label>
+            <select id="stuGroup" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="5A">5A (BA — Dr. Debanjalee)</option>
+              <option value="5B+5C">5B+5C (BA Combined — Dr. Arjun)</option>
+              <option value="Combined">Combined (Elective / EDI)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Even-Sem Promotion Override</label>
+            <select id="stuDetained" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white">
+              <option value="false">Standard OU Rule</option>
+              <option value="true">DETAINED (Attendance / &gt;50% Backlog)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeStudentModal()" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg smc-btn-primary font-semibold">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Configure Subjects / Faculty & SEC/VAC Placeholders -->
+  <div id="courseConfigModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-4xl w-full overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-5 py-3.5 bg-[#1B4E9B] text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-bold">Configure Semester Subjects, Faculty &amp; SEC/VAC Placeholders</h3>
+          <p class="text-[11px] text-white/80">Edit faculty assignments per section/group or update SEC/VAC titles for the active regulation &amp; semester</p>
+        </div>
+        <button type="button" onclick="closeCourseConfigModal()" class="text-white/80 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-100 text-slate-800">
+            <tr>
+              <th class="px-3 py-2">Code</th>
+              <th class="px-3 py-2">Course Title (Editable)</th>
+              <th class="px-2.5 py-2 text-center">Credits</th>
+              <th class="px-3 py-2">Teaching Group</th>
+              <th class="px-3 py-2">Assigned Faculty</th>
+            </tr>
+          </thead>
+          <tbody id="courseConfigModalBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeCourseConfigModal()" class="px-4 py-2 rounded-lg smc-btn-primary text-xs font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. OSMANIA UNIVERSITY CBCS CONSTANTS & REGULATION SYLLABI (R25 & R26)
+    // =========================================================================
+    const GRADE_POINTS = {
+      'O': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 'C': 5, 'D': 4, 'F': 0, 'AB': 0
+    };
+    const VALID_GRADES = ['O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F', 'AB', 'LEFT'];
+    const MENTORS_BY_SECTION = { A: 'Mr. Roy', B: 'Dr. Arjun Sunkara', C: 'Ms. Priya Nair' };
+
+    const DEFAULT_CURRICULUM = {
+      R25: {
+        name: '2025–28 Batch (R25 • 132 Credits)',
+        semesters: {
+          1: {
+            credits: 25,
+            subjects: [
+              { id: 'MJR101', code: 'MJR101', title: 'Principles & Practices of Management', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Ms. Priya Nair', C: 'Dr. Kavitha' } },
+              { id: 'MJR102', code: 'MJR102', title: 'Basics of Business Economics', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Shikha', C: 'Dr. Sirisha' } },
+              { id: 'MJR103', code: 'MJR103', title: 'Fundamentals of Marketing', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Ramesh', B: 'Ms. Anitha', C: 'Mr. Kiran' } },
+              { id: 'ENG101', code: 'ENG101', title: 'English - I (First Language)', credits: 5, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS101', code: 'SLS101', title: 'Second Language - I (San/Hin/Fre/Ara/Tel/Urd)', credits: 5, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          2: {
+            credits: 25,
+            subjects: [
+              { id: 'MJR201', code: 'MJR201', title: 'Financial Accounting', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Sirisha', C: 'Mr. Suresh' } },
+              { id: 'MJR202', code: 'MJR202', title: 'Business Statistics', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Arjun Sunkara', C: 'Dr. Debanjalee' } },
+              { id: 'MJR203', code: 'MJR203', title: 'Organizational Behaviour', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Shikha', B: 'Ms. Priya Nair', C: 'Ms. Vigneshwari' } },
+              { id: 'ENG201', code: 'ENG201', title: 'English - II (First Language)', credits: 5, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS201', code: 'SLS201', title: 'Second Language - II (San/Hin/Fre/Ara/Tel/Urd)', credits: 5, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          3: {
+            credits: 25,
+            subjects: [
+              { id: 'MJR301', code: 'MJR301', title: 'Fundamentals of Human Resource Management', credits: 5, type: 'SECTION', faculty: { A: 'Ms. Priya Nair', B: 'Dr. Shikha', C: 'Ms. Vigneshwari' } },
+              { id: 'MJR302', code: 'MJR302', title: 'Fundamentals of Financial Management', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Sirisha', C: 'Mr. Ramesh' } },
+              { id: 'MJR303', code: 'MJR303', title: 'Business Law and Ethics', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Kiran', B: 'Ms. Anitha', C: 'Dr. Kavitha' } },
+              { id: 'ENG301', code: 'ENG301', title: 'English - III (First Language)', credits: 5, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS301', code: 'SLS301', title: 'Second Language - III (San/Hin/Fre/Ara/Tel/Urd)', credits: 5, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          4: {
+            credits: 25,
+            subjects: [
+              { id: 'MJR401', code: 'MJR401', title: 'Operations Management', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Ms. Priya Nair', C: 'Mr. Suresh' } },
+              { id: 'MJR402', code: 'MJR402', title: 'Operations Research', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Arjun Sunkara', C: 'Dr. Debanjalee' } },
+              { id: 'MJR403', code: 'MJR403', title: 'Excel for Business Decision Making', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Debanjalee', B: 'Dr. Arjun Sunkara', C: 'Dr. Arjun Sunkara' } },
+              { id: 'ENG401', code: 'ENG401', title: 'English - IV (First Language)', credits: 5, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS401', code: 'SLS401', title: 'Second Language - IV (San/Hin/Fre/Ara/Tel/Urd)', credits: 5, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          5: {
+            credits: 21,
+            subjects: [
+              { id: 'MJR501', code: 'MJR501', title: 'Major Specialization Core (BA / Fin / Mktg / HR)', credits: 5, type: 'TRACK', faculty: { 'Business Analytics - 5B+5C': 'Dr. Arjun Sunkara', 'Business Analytics - 5A': 'Dr. Debanjalee', 'Finance - Combined': 'Mr. Roy & Dr. Sirisha', 'Marketing - Combined': 'Dr. Shikha', 'HR - Combined': 'Ms. Priya Nair' } },
+              { id: 'MJR502', code: 'MJR502', title: 'Business Research Methods', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Debanjalee', B: 'Dr. Arjun Sunkara', C: 'Dr. Shikha' } },
+              { id: 'MDC501', code: 'MDC501', title: 'Multi-Disciplinary Course (MDC)', credits: 4, type: 'COMBINED', faculty: { Combined: 'Inter-Departmental Faculty' } },
+              { id: 'SEC501', code: 'SEC501', title: 'SEC-1: Entrepreneurship & EDI [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Ms. Vigneshwari' } },
+              { id: 'SEC503', code: 'SEC503', title: 'SEC-3: AI Tools / Ability Skills [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Dr. Arjun Sunkara' } },
+              { id: 'VAC501', code: 'VAC501', title: 'VAC-1: Environmental / Cyber Law [Placeholder]', credits: 3, type: 'COMBINED', faculty: { Combined: 'Allied Faculty' } }
+            ]
+          },
+          6: {
+            credits: 21,
+            subjects: [
+              { id: 'MJR601', code: 'MJR601', title: 'Strategic Management', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Dr. Sirisha' } },
+              { id: 'MJR602', code: 'MJR602', title: 'Major Specialization Paper II (BA / Fin / Mktg / HR)', credits: 5, type: 'TRACK', faculty: { 'Business Analytics - 5B+5C': 'Dr. Arjun Sunkara', 'Business Analytics - 5A': 'Dr. Debanjalee', 'Finance - Combined': 'Mr. Roy & Dr. Sirisha', 'Marketing - Combined': 'Dr. Shikha', 'HR - Combined': 'Ms. Priya Nair' } },
+              { id: 'SEC602', code: 'SEC602', title: 'SEC-2: Professional Dev. / EDI [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Ms. Vigneshwari' } },
+              { id: 'SEC604', code: 'SEC604', title: 'SEC-4: Spreadsheet Modeling / Storytelling [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Dr. Arjun Sunkara' } },
+              { id: 'VAC602', code: 'VAC602', title: 'VAC-2: Cyber Security / ESG [Placeholder]', credits: 3, type: 'COMBINED', faculty: { Combined: 'Allied Faculty' } },
+              { id: 'PRJ601', code: 'PRJ601', title: 'Internship / Final Year Research Project', credits: 4, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Arjun Sunkara', C: 'Ms. Priya Nair' } }
+            ]
+          }
+        }
+      },
+      R26: {
+        name: '2026–29+ Batch (R26 • 132 Credits)',
+        semesters: {
+          1: {
+            credits: 23,
+            subjects: [
+              { id: 'MJR101', code: 'MJR101', title: 'Principles & Practices of Management (80U+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Ms. Priya Nair', C: 'Dr. Kavitha' } },
+              { id: 'MJR102', code: 'MJR102', title: 'Basics of Business Economics (80U+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Shikha', C: 'Dr. Sirisha' } },
+              { id: 'MJR103', code: 'MJR103', title: 'Fundamentals of Marketing (80U+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Ramesh', B: 'Ms. Anitha', C: 'Mr. Kiran' } },
+              { id: 'AEC101', code: 'AEC-I', title: 'English - I (AEC)', credits: 4, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS101', code: 'SLS-I', title: 'Second Language - I (SLS)', credits: 4, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          2: {
+            credits: 23,
+            subjects: [
+              { id: 'MJR201', code: 'MJR201', title: 'Financial Accounting (80U+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Sirisha', C: 'Mr. Suresh' } },
+              { id: 'MJR202', code: 'MJR202', title: 'Business Statistics (80U+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Arjun Sunkara', C: 'Dr. Debanjalee' } },
+              { id: 'MJR203', code: 'MJR203', title: 'Organizational Behaviour (80U+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Shikha', B: 'Ms. Priya Nair', C: 'Ms. Vigneshwari' } },
+              { id: 'AEC201', code: 'AEC-II', title: 'English - II (AEC)', credits: 4, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS201', code: 'SLS-II', title: 'Second Language - II (SLS)', credits: 4, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          3: {
+            credits: 23,
+            subjects: [
+              { id: 'MJR301', code: 'MJR301', title: 'Fundamentals of Human Resource Management', credits: 5, type: 'SECTION', faculty: { A: 'Ms. Priya Nair', B: 'Dr. Shikha', C: 'Ms. Vigneshwari' } },
+              { id: 'MJR302', code: 'MJR302', title: 'Operations Management', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Sirisha', C: 'Mr. Ramesh' } },
+              { id: 'MJR303', code: 'MJR303', title: 'Business Law and Ethics', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Kiran', B: 'Ms. Anitha', C: 'Dr. Kavitha' } },
+              { id: 'AEC301', code: 'AEC-III', title: 'English - III (AEC)', credits: 4, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS301', code: 'SLS-III', title: 'Second Language - III (SLS)', credits: 4, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          4: {
+            credits: 23,
+            subjects: [
+              { id: 'MJR401', code: 'MJR401', title: 'Fundamentals of Financial Management', credits: 5, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Sirisha', C: 'Mr. Ramesh' } },
+              { id: 'MJR402', code: 'MJR402', title: 'Operations Research', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Arjun Sunkara', C: 'Dr. Debanjalee' } },
+              { id: 'MJR403', code: 'MJR403', title: 'Business Intelligence — Power BI Lab (50U+30P+20I)', credits: 5, type: 'SECTION', faculty: { A: 'Dr. Debanjalee', B: 'Dr. Arjun Sunkara', C: 'Dr. Arjun Sunkara' } },
+              { id: 'AEC401', code: 'AEC-IV', title: 'English - IV (AEC)', credits: 4, type: 'SECTION', faculty: { A: 'Dept. of English (A)', B: 'Dept. of English (B)', C: 'Dept. of English (C)' } },
+              { id: 'SLS401', code: 'SLS-IV', title: 'Second Language - IV (SLS)', credits: 4, type: 'LANGUAGE', faculty: { Combined: 'Dept. of Languages' } }
+            ]
+          },
+          5: {
+            credits: 20,
+            subjects: [
+              { id: 'MJR501', code: 'MJR501', title: 'Major Elective I (BA / Fin / Mktg / HR)', credits: 5, type: 'TRACK', faculty: { 'Business Analytics - 5B+5C': 'Dr. Arjun Sunkara', 'Business Analytics - 5A': 'Dr. Debanjalee', 'Finance - Combined': 'Mr. Roy', 'Marketing - Combined': 'Dr. Shikha', 'HR - Combined': 'Ms. Priya Nair' } },
+              { id: 'MJR502', code: 'MJR502', title: 'Major Elective II (BA / Fin / Mktg / HR)', credits: 5, type: 'TRACK', faculty: { 'Business Analytics - 5B+5C': 'Dr. Arjun Sunkara', 'Business Analytics - 5A': 'Dr. Debanjalee', 'Finance - Combined': 'Dr. Sirisha', 'Marketing - Combined': 'Mr. Ramesh', 'HR - Combined': 'Ms. Priya Nair' } },
+              { id: 'MDC501', code: 'MDC501', title: 'Multi-Disciplinary Course (MDC)', credits: 4, type: 'COMBINED', faculty: { Combined: 'Inter-Departmental Faculty' } },
+              { id: 'SEC501', code: 'SEC-1', title: 'SEC-1: Entrepreneurship / Python [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Ms. Vigneshwari' } },
+              { id: 'SEC502', code: 'SEC-2', title: 'SEC-2: Fundamentals of AI [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Dr. Arjun Sunkara' } },
+              { id: 'VAC501', code: 'VAC-1', title: 'VAC-1: IKS / ESG [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Allied Faculty' } }
+            ]
+          },
+          6: {
+            credits: 20,
+            subjects: [
+              { id: 'MJR601', code: 'MJR601', title: 'Major Elective III (BA / Fin / Mktg / HR)', credits: 5, type: 'TRACK', faculty: { 'Business Analytics - 5B+5C': 'Dr. Arjun Sunkara', 'Business Analytics - 5A': 'Dr. Debanjalee', 'Finance - Combined': 'Mr. Roy', 'Marketing - Combined': 'Dr. Shikha', 'HR - Combined': 'Ms. Priya Nair' } },
+              { id: 'MJR602', code: 'MJR602', title: 'Major Elective IV (BA / Fin / Mktg / HR)', credits: 5, type: 'TRACK', faculty: { 'Business Analytics - 5B+5C': 'Dr. Arjun Sunkara', 'Business Analytics - 5A': 'Dr. Debanjalee', 'Finance - Combined': 'Dr. Sirisha', 'Marketing - Combined': 'Mr. Ramesh', 'HR - Combined': 'Ms. Priya Nair' } },
+              { id: 'SEC603', code: 'SEC-3', title: 'SEC-3: Entrepreneurship [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Ms. Vigneshwari' } },
+              { id: 'SEC604', code: 'SEC-4', title: 'SEC-4: Data Storytelling [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Dr. Arjun Sunkara' } },
+              { id: 'VAC602', code: 'VAC-2', title: 'VAC-2: IKS / ESG [Placeholder]', credits: 2, type: 'COMBINED', faculty: { Combined: 'Allied Faculty' } },
+              { id: 'PRJ601', code: 'PRJ601', title: 'Internship / Final Year Project & Viva', credits: 4, type: 'SECTION', faculty: { A: 'Mr. Roy', B: 'Dr. Arjun Sunkara', C: 'Ms. Priya Nair' } }
+            ]
+          }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. PRE-LOADED REALISTIC SAMPLE DATASET (ST. MARY'S BBA SECTIONS A, B, C)
+    // =========================================================================
+    function createSampleDataset() {
+      const curriculum = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+      const students = [
+        // Section A (Mentor: Mr. Roy)
+        { ht: '120925684003', name: 'ADITYA BHARADWAJ', gender: 'M', section: 'A', lang: 'Sanskrit', track: 'Business Analytics', group: '5A', status: 'ACTIVE', detained: false },
+        { ht: '120925684006', name: 'AKSHAY REDDY', gender: 'M', section: 'A', lang: 'Hindi', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684009', name: 'ANANYA SHARMA', gender: 'F', section: 'A', lang: 'French', track: 'Business Analytics', group: '5A', status: 'ACTIVE', detained: false },
+        { ht: '120925684012', name: 'CHANDANA RAO', gender: 'F', section: 'A', lang: 'Sanskrit', track: 'Marketing', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684015', name: 'FAIZAN AHMED', gender: 'M', section: 'A', lang: 'Arabic', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684018', name: 'HARSHINI NAIDU', gender: 'F', section: 'A', lang: 'Sanskrit', track: 'Business Analytics', group: '5A', status: 'ACTIVE', detained: false },
+        { ht: '120925684021', name: 'KARTHIK VARMA', gender: 'M', section: 'A', lang: 'Hindi', track: 'Marketing', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684024', name: 'MEGHANA PATEL', gender: 'F', section: 'A', lang: 'French', track: 'Business Analytics', group: '5A', status: 'ACTIVE', detained: false },
+        { ht: '120925684027', name: 'ROHAN KULKARNI', gender: 'M', section: 'A', lang: 'Sanskrit', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684030', name: 'SNEHA DESHMUKH', gender: 'F', section: 'A', lang: 'Hindi', track: 'Marketing', group: 'Combined', status: 'LEFT', detained: false },
+
+        // Section B (Mentor: Dr. Arjun Sunkara)
+        { ht: '120925684061', name: 'AARAV MEHTA', gender: 'M', section: 'B', lang: 'Hindi', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684065', name: 'BHAVANA KRISHNA', gender: 'F', section: 'B', lang: 'Sanskrit', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684072', name: 'DEVANSH JAIN', gender: 'M', section: 'B', lang: 'Sanskrit', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684078', name: 'IQRA FATIMA', gender: 'F', section: 'B', lang: 'Arabic', track: 'Marketing', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684084', name: 'MANISH GOUD', gender: 'M', section: 'B', lang: 'Hindi', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684091', name: 'NIDHI AGARWAL', gender: 'F', section: 'B', lang: 'Hindi', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684099', name: 'PRANAV CHOUDHARY', gender: 'M', section: 'B', lang: 'Sanskrit', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684139', name: 'RIKISHA AGARWAL', gender: 'F', section: 'B', lang: 'French', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684142', name: 'SAHIL MIRZA', gender: 'M', section: 'B', lang: 'Arabic', track: 'Marketing', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684145', name: 'TANVI JOSHI', gender: 'F', section: 'B', lang: 'Sanskrit', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+
+        // Section C (Mentor: Ms. Priya Nair)
+        { ht: '120925684151', name: 'ABHINAV SHARMA', gender: 'M', section: 'C', lang: 'Hindi', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684155', name: 'DIVYA SRIKANTH', gender: 'F', section: 'C', lang: 'Sanskrit', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684160', name: 'GAUTAM MENON', gender: 'M', section: 'C', lang: 'French', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684164', name: 'KEERTHANA REDDY', gender: 'F', section: 'C', lang: 'Sanskrit', track: 'Marketing', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684169', name: 'MOHAMMED ZAYAN', gender: 'M', section: 'C', lang: 'Arabic', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684173', name: 'NAVYA CHOWDARY', gender: 'F', section: 'C', lang: 'Sanskrit', track: 'Finance', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684178', name: 'RITHVIK RAO', gender: 'M', section: 'C', lang: 'Hindi', track: 'Marketing', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684182', name: 'SHRUTI NAIR', gender: 'F', section: 'C', lang: 'French', track: 'Business Analytics', group: '5B+5C', status: 'ACTIVE', detained: false },
+        { ht: '120925684186', name: 'VARUN TEJA', gender: 'M', section: 'C', lang: 'Hindi', track: 'EDI', group: 'Combined', status: 'ACTIVE', detained: false },
+        { ht: '120925684190', name: 'ZOYA KHAN', gender: 'F', section: 'C', lang: 'Arabic', track: 'Finance', group: 'Combined', status: 'LEFT', detained: false }
+      ];
+
+      const grades = { R25: {}, R26: {} };
+      ['R25', 'R26'].forEach(reg => {
+        for (let s = 1; s <= 6; s++) grades[reg][s] = { regular: {}, reval: {} };
+      });
+
+      const sem2Patterns = {
+        '120925684003': { reg: ['A', 'A+', 'A', 'A', 'A+'], rev: ['A', 'A+', 'A', 'A', 'A+'] },
+        '120925684006': { reg: ['B+', 'F', 'B', 'B+', 'A'], rev: ['B+', 'C', 'B', 'B+', 'A'] },
+        '120925684009': { reg: ['O', 'A+', 'O', 'A+', 'O'], rev: ['O', 'A+', 'O', 'A+', 'O'] },
+        '120925684012': { reg: ['B+', 'B', 'B+', 'A', 'A'], rev: ['B+', 'B', 'B+', 'A', 'A'] },
+        '120925684015': { reg: ['C', 'F', 'F', 'B', 'B+'], rev: ['C', 'D', 'F', 'B', 'B+'] },
+        '120925684018': { reg: ['A+', 'A', 'A+', 'A', 'O'], rev: ['A+', 'A', 'A+', 'A', 'O'] },
+        '120925684021': { reg: ['B', 'AB', 'C', 'B', 'B+'], rev: ['B', 'AB', 'C', 'B', 'B+'] },
+        '120925684024': { reg: ['A', 'A', 'B+', 'A+', 'A+'], rev: ['A+', 'A', 'B+', 'A+', 'A+'] },
+        '120925684027': { reg: ['B+', 'B+', 'A', 'B+', 'A'], rev: ['B+', 'B+', 'A', 'B+', 'A'] },
+
+        '120925684061': { reg: ['A', 'A+', 'A', 'A+', 'A'], rev: ['A', 'A+', 'A', 'A+', 'A'] },
+        '120925684065': { reg: ['A+', 'A', 'A+', 'A', 'A+'], rev: ['A+', 'A', 'A+', 'A', 'A+'] },
+        '120925684072': { reg: ['B', 'F', 'B+', 'B', 'A'], rev: ['B', 'D', 'B+', 'B', 'A'] },
+        '120925684078': { reg: ['A+', 'A+', 'O', 'A', 'O'], rev: ['A+', 'A+', 'O', 'A', 'O'] },
+        '120925684084': { reg: ['C', 'F', 'F', 'F', 'B'], rev: ['C', 'F', 'F', 'F', 'B'] },
+        '120925684091': { reg: ['O', 'O', 'A+', 'A+', 'O'], rev: ['O', 'O', 'A+', 'A+', 'O'] },
+        '120925684099': { reg: ['B+', 'B', 'B+', 'A', 'B+'], rev: ['B+', 'A', 'B+', 'A', 'B+'] },
+        '120925684139': { reg: ['A+', 'O', 'O', 'A+', 'O'], rev: ['A+', 'O', 'O', 'A+', 'O'] },
+        '120925684142': { reg: ['AB', 'F', 'B', 'C', 'B'], rev: ['AB', 'F', 'B', 'C', 'B'] },
+        '120925684145': { reg: ['A', 'B+', 'A', 'A+', 'A'], rev: ['A', 'B+', 'A', 'A+', 'A'] },
+
+        '120925684151': { reg: ['A+', 'A+', 'A', 'A', 'A+'], rev: ['A+', 'A+', 'A', 'A', 'A+'] },
+        '120925684155': { reg: ['O', 'A+', 'A+', 'O', 'O'], rev: ['O', 'A+', 'A+', 'O', 'O'] },
+        '120925684160': { reg: ['B+', 'B+', 'A', 'B+', 'A'], rev: ['B+', 'B+', 'A', 'B+', 'A'] },
+        '120925684164': { reg: ['B', 'C', 'F', 'B', 'B+'], rev: ['B', 'C', 'C', 'B', 'B+'] },
+        '120925684169': { reg: ['A', 'A', 'B+', 'A', 'A+'], rev: ['A', 'A', 'B+', 'A', 'A+'] },
+        '120925684173': { reg: ['A+', 'O', 'A+', 'A', 'O'], rev: ['A+', 'O', 'A+', 'A', 'O'] },
+        '120925684178': { reg: ['C', 'F', 'C', 'B', 'B'], rev: ['C', 'F', 'C', 'B', 'B'] },
+        '120925684182': { reg: ['A', 'A+', 'A+', 'A', 'A+'], rev: ['A', 'A+', 'A+', 'A', 'A+'] },
+        '120925684186': { reg: ['B+', 'B', 'B', 'B+', 'A'], rev: ['B+', 'B', 'B', 'B+', 'A'] }
+      };
+
+      const s2Ids = ['MJR201', 'MJR202', 'MJR203', 'ENG201', 'SLS201'];
+      const s1Ids = ['MJR101', 'MJR102', 'MJR103', 'ENG101', 'SLS101'];
+      const s5Ids = ['MJR501', 'MJR502', 'MDC501', 'SEC501', 'SEC503', 'VAC501'];
+
+      students.forEach((st, i) => {
+        if (st.status === 'LEFT') return;
+        const p = sem2Patterns[st.ht] || { reg: ['A', 'A', 'B+', 'A', 'A'], rev: ['A', 'A', 'B+', 'A', 'A'] };
+        ['R25', 'R26'].forEach(reg => {
+          grades[reg][2].regular[st.ht] = {};
+          grades[reg][2].reval[st.ht] = {};
+          s2Ids.forEach((id, k) => {
+            grades[reg][2].regular[st.ht][id] = p.reg[k];
+            grades[reg][2].reval[st.ht][id] = p.rev[k];
+          });
+
+          grades[reg][1].regular[st.ht] = {};
+          grades[reg][1].reval[st.ht] = {};
+          s1Ids.forEach((id, k) => {
+            grades[reg][1].regular[st.ht][id] = p.rev[k];
+            grades[reg][1].reval[st.ht][id] = p.rev[k];
+          });
+
+          grades[reg][5].regular[st.ht] = {};
+          grades[reg][5].reval[st.ht] = {};
+          const s5Reg = i % 5 === 0 ? ['F', 'B+', 'A', 'A+', 'A', 'A'] : ['A+', 'A', 'A+', 'O', 'A+', 'A'];
+          const s5Rev = i % 5 === 0 ? ['C', 'B+', 'A', 'A+', 'A', 'A'] : ['A+', 'A', 'A+', 'O', 'A+', 'A'];
+          s5Ids.forEach((id, k) => {
+            grades[reg][5].regular[st.ht][id] = s5Reg[k];
+            grades[reg][5].reval[st.ht][id] = s5Rev[k];
+          });
+        });
+      });
+
+      return {
+        regulation: 'R25',
+        semester: 2,
+        scope: 'ALL',
+        stage: 'regular',
+        activeTab: 'studio',
+        chartModes: { A: 'benchmark', B: 'risk', C: 'sections', D: 'spectrum' },
+        drilldown: null, // { type: 'subject' | 'risk' | 'section', value: string, label: string }
+        entryMode: 'mentor',
+        facultyQuickFilter: '',
+        auditSubTab: 'reval',
+        curriculum,
+        students,
+        grades
+      };
+    }
+
+    const STORAGE_KEY = 'smc_bba_visual_studio_v2';
+    let state = loadAppState();
+    let activeCharts = {};
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.students && parsed.curriculum && parsed.grades) return parsed;
+        }
+      } catch (e) { /* fallback */ }
+      return createSampleDataset();
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore quota warnings */ }
+    }
+
+    function notify(message, tone = 'info') {
+      const box = document.getElementById('toastContainer');
+      const palette = {
+        info: 'bg-[#1B4E9B] text-white border-[#143A75]',
+        success: 'bg-[#1E3A1E] text-white border-[#7EA31E]',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        error: 'bg-rose-900 text-white border-rose-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-3 ${palette[tone] || palette.info}`;
+      toast.innerHTML = `<span>${message}</span><button type="button" onclick="this.parentElement.remove()" class="text-white/75 hover:text-white font-bold">&times;</button>`;
+      box.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4200);
+    }
+
+    // =========================================================================
+    // 3. DROPDOWN MENUS & CONTEXT FILTERING
+    // =========================================================================
+    function toggleMenu(menuId) {
+      const target = document.getElementById(menuId);
+      const otherId = menuId === 'menuData' ? 'menuExport' : 'menuData';
+      document.getElementById(otherId).classList.add('hidden');
+      target.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#dropdownDataWrap') && !e.target.closest('#dropdownExportWrap')) {
+        document.getElementById('menuData').classList.add('hidden');
+        document.getElementById('menuExport').classList.add('hidden');
+      }
+    });
+
+    function getSemSchema() {
+      return state.curriculum[state.regulation].semesters[state.semester];
+    }
+
+    function getStudentGroupForSubject(student, subject) {
+      if (subject.type === 'SECTION') return student.section;
+      if (subject.type === 'TRACK') {
+        if (student.track === 'Business Analytics') {
+          return student.group === '5A' ? 'Business Analytics - 5A' : 'Business Analytics - 5B+5C';
+        }
+        return `${student.track} - Combined`;
+      }
+      return 'Combined';
+    }
+
+    function populateScopeDropdown() {
+      const semSchema = getSemSchema();
+      const sel = document.getElementById('scopeFilterSelect');
+      const prevScope = state.scope || 'ALL';
+      const validValues = new Set(['ALL', 'SEC_A', 'SEC_B', 'SEC_C']);
+
+      const items = [
+        `<option value="ALL">All Sections Combined (A + B + C)</option>`,
+        `<option value="SEC_A">Section A (Mentor: ${MENTORS_BY_SECTION.A})</option>`,
+        `<option value="SEC_B">Section B (Mentor: ${MENTORS_BY_SECTION.B})</option>`,
+        `<option value="SEC_C">Section C (Mentor: ${MENTORS_BY_SECTION.C})</option>`,
+        `<optgroup label="Subject / Teaching Groups">`
+      ];
+
+      semSchema.subjects.forEach(sub => {
+        Object.entries(sub.faculty).forEach(([grp, fac]) => {
+          const val = `GRP::${sub.id}::${grp}`;
+          validValues.add(val);
+          const shortTitle = sub.title.split('(')[0].trim();
+          items.push(`<option value="${val}">${shortTitle} - ${grp} (${fac})</option>`);
+        });
+      });
+      items.push(`</optgroup>`);
+      sel.innerHTML = items.join('');
+
+      state.scope = validValues.has(prevScope) ? prevScope : 'ALL';
+      sel.value = state.scope;
+    }
+
+    function syncHeaderControls() {
+      document.getElementById('batchRegSelect').value = state.regulation;
+      document.getElementById('semesterSelect').value = String(state.semester);
+      populateScopeDropdown();
+      updateStagePills();
+    }
+
+    function onRegOrSemChange() {
+      state.regulation = document.getElementById('batchRegSelect').value;
+      state.semester = Number(document.getElementById('semesterSelect').value);
+      populateScopeDropdown();
+      state.drilldown = null;
+      persistState();
+      renderApp();
+    }
+
+    function onScopeChange() {
+      const sel = document.getElementById('scopeFilterSelect');
+      state.scope = sel.value || 'ALL';
+      state.drilldown = null;
+      persistState();
+      renderApp();
+      const chosenLabel = sel.selectedOptions[0]?.text || state.scope;
+      notify(`Filtered view to: ${chosenLabel}`, 'info');
+    }
+
+    function setStage(stage) {
+      if (state.stage === stage) return;
+      state.stage = stage;
+      persistState();
+      updateStagePills();
+      renderApp();
+      notify(
+        stage === 'reval'
+          ? 'Switched to POST-REVALUATION sheet & analytics.'
+          : 'Switched to REGULAR SEMESTER sheet & analytics.',
+        stage === 'reval' ? 'success' : 'info'
+      );
+    }
+
+    function updateStagePills() {
+      const bReg = document.getElementById('btnStageRegular');
+      const bRev = document.getElementById('btnStageReval');
+      const banner = document.getElementById('stageContextBanner');
+      const dot = document.getElementById('stageBannerDot');
+      const text = document.getElementById('stageBannerText');
+
+      if (state.stage === 'regular') {
+        bReg.className = 'smc-pill-toggle active px-3 py-1 rounded-md text-[11px] font-bold';
+        bRev.className = 'smc-pill-toggle px-3 py-1 rounded-md text-[11px] font-bold text-slate-700 hover:text-slate-900';
+        banner.className = 'bg-[#1B4E9B]/8 border-b border-[#1B4E9B]/15 no-print';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#1B4E9B]';
+        text.className = 'font-bold text-[#1B4E9B]';
+        text.textContent = 'ACTIVE VIEW: REGULAR SEMESTER RESULTS';
+      } else {
+        bRev.className = 'smc-pill-toggle px-3 py-1 rounded-md text-[11px] font-bold bg-[#7EA31E] text-white shadow-xs';
+        bReg.className = 'smc-pill-toggle px-3 py-1 rounded-md text-[11px] font-bold text-slate-700 hover:text-slate-900';
+        banner.className = 'bg-[#9EC22C]/18 border-b border-[#7EA31E]/30 no-print';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-[#7EA31E]';
+        text.className = 'font-bold text-[#4D660F]';
+        text.textContent = 'ACTIVE VIEW: POST-REVALUATION RESULTS (RV UPDATED GRADES)';
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['studio', 'entry', 'audit'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        btn.className = t === tab
+          ? 'smc-tab active text-xs py-1.5 whitespace-nowrap'
+          : 'smc-tab text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 whitespace-nowrap';
+      });
+      renderApp();
+    }
+
+    // =========================================================================
+    // 4. OU CBCS EVALUATION ENGINE
+    // =========================================================================
+    function getFilteredStudents() {
+      const sc = state.scope;
+      if (sc === 'ALL') return state.students;
+      if (sc === 'SEC_A') return state.students.filter(s => s.section === 'A');
+      if (sc === 'SEC_B') return state.students.filter(s => s.section === 'B');
+      if (sc === 'SEC_C') return state.students.filter(s => s.section === 'C');
+      if (sc.startsWith('GRP::')) {
+        const [, subId, grpTag] = sc.split('::');
+        const sub = getSemSchema().subjects.find(s => s.id === subId);
+        if (!sub) return state.students;
+        return state.students.filter(st => getStudentGroupForSubject(st, sub) === grpTag);
+      }
+      return state.students;
+    }
+
+    function evaluateStudentRecord(student, stage = state.stage) {
+      const schema = getSemSchema();
+      const gradeMap = (state.grades[state.regulation]?.[state.semester]?.[stage]?.[student.ht]) || {};
+
+      if (student.status === 'LEFT') {
+        return {
+          status: 'LEFT',
+          sgpa: null,
+          sgpaText: 'LEFT',
+          prescribedCr: 0,
+          earnedCr: 0,
+          creditPts: 0,
+          failCount: 0,
+          absentCount: 0,
+          backlogTotal: 0,
+          failedLabels: [],
+          absentLabels: [],
+          grades: gradeMap
+        };
+      }
+
+      let prescribedCr = 0;
+      let earnedCr = 0;
+      let creditPts = 0;
+      let failCount = 0;
+      let absentCount = 0;
+      const failedLabels = [];
+      const absentLabels = [];
+
+      schema.subjects.forEach(sub => {
+        const g = (gradeMap[sub.id] || '').toUpperCase().trim();
+        if (g === 'LEFT') return;
+        prescribedCr += sub.credits;
+        const label = sub.type === 'LANGUAGE' ? `${sub.code} (${student.lang})` : `${sub.code} (${sub.title.split('(')[0].trim()})`;
+
+        if (!g || g === 'AB') {
+          absentCount++;
+          absentLabels.push(label);
+        } else if (g === 'F') {
+          failCount++;
+          failedLabels.push(label);
+        } else if (GRADE_POINTS[g] !== undefined) {
+          earnedCr += sub.credits;
+          creditPts += sub.credits * GRADE_POINTS[g];
+        }
+      });
+
+      const backlogTotal = failCount + absentCount;
+      let status = 'PASS';
+      let sgpa = null;
+      let sgpaText = '—';
+
+      if (student.detained) {
+        status = 'DETAINED';
+        sgpaText = 'DETAINED';
+      } else if (backlogTotal > 0) {
+        status = 'PROMOTED';
+        sgpaText = 'PROMOTED';
+      } else if (prescribedCr > 0) {
+        status = 'PASS';
+        sgpa = Number((creditPts / prescribedCr).toFixed(2));
+        sgpaText = sgpa.toFixed(2);
+      }
+
+      return {
+        status,
+        sgpa,
+        sgpaText,
+        prescribedCr,
+        earnedCr,
+        creditPts,
+        failCount,
+        absentCount,
+        backlogTotal,
+        failedLabels,
+        absentLabels,
+        grades: gradeMap
+      };
+    }
+
+    function computeCohortStats(studentList, stage = state.stage) {
+      let nominal = studentList.length;
+      let left = 0;
+      let registered = 0;
+      let appeared = 0;
+      let passed = 0;
+      let promoted = 0;
+      let detained = 0;
+      let withAbsent = 0;
+      const sgpas = [];
+      const subCount = getSemSchema().subjects.length;
+
+      studentList.forEach(st => {
+        const ev = evaluateStudentRecord(st, stage);
+        if (ev.status === 'LEFT') { left++; return; }
+        registered++;
+        if (ev.absentCount < subCount) appeared++;
+        if (ev.absentCount > 0) withAbsent++;
+        if (ev.status === 'PASS') {
+          passed++;
+          if (ev.sgpa !== null) sgpas.push(ev.sgpa);
+        } else if (ev.status === 'DETAINED') {
+          detained++;
+        } else {
+          promoted++;
+        }
+      });
+
+      sgpas.sort((a, b) => a - b);
+      const meanSgpa = sgpas.length ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+      const medianSgpa = sgpas.length
+        ? (sgpas.length % 2 === 1 ? sgpas[(sgpas.length - 1) / 2] : (sgpas[sgpas.length / 2 - 1] + sgpas[sgpas.length / 2]) / 2)
+        : 0;
+
+      return {
+        nominal,
+        left,
+        registered,
+        appeared,
+        passed,
+        promoted,
+        detained,
+        withAbsent,
+        passPctReg: registered ? (passed / registered) * 100 : 0,
+        passPctApp: appeared ? (passed / appeared) * 100 : 0,
+        meanSgpa,
+        medianSgpa,
+        sgpas
+      };
+    }
+
+    function computeSubjectAnalytics(stage = state.stage) {
+      const schema = getSemSchema();
+      const students = getFilteredStudents();
+      const output = [];
+
+      schema.subjects.forEach(sub => {
+        const byGroup = {};
+        students.forEach(st => {
+          const grp = getStudentGroupForSubject(st, sub);
+          if (!byGroup[grp]) byGroup[grp] = [];
+          byGroup[grp].push(st);
+        });
+
+        Object.keys(byGroup).sort().forEach(grp => {
+          const list = byGroup[grp];
+          const faculty = sub.faculty[grp] || sub.faculty['Combined'] || Object.values(sub.faculty)[0] || 'TBA';
+          const counts = { O: 0, 'A+': 0, A: 0, 'B+': 0, B: 0, C: 0, D: 0, F: 0, AB: 0, LEFT: 0 };
+          let regd = 0;
+
+          list.forEach(st => {
+            const g = ((state.grades[state.regulation]?.[state.semester]?.[stage]?.[st.ht]?.[sub.id]) || '').toUpperCase().trim();
+            if (st.status === 'LEFT' || g === 'LEFT') { counts.LEFT++; return; }
+            regd++;
+            const eff = g || 'AB';
+            if (counts[eff] !== undefined) counts[eff]++;
+          });
+
+          const app = Math.max(0, regd - counts.AB);
+          const passed = counts.O + counts['A+'] + counts.A + counts['B+'] + counts.B + counts.C + counts.D;
+          const honors = counts.O + counts['A+'];
+          output.push({
+            subId: sub.id,
+            code: sub.code,
+            title: sub.title,
+            credits: sub.credits,
+            group: grp,
+            faculty,
+            regd,
+            app,
+            passed,
+            failed: counts.F,
+            absent: counts.AB,
+            passPctReg: regd ? (passed / regd) * 100 : 0,
+            passPctApp: app ? (passed / app) * 100 : 0,
+            honorsPct: regd ? (honors / regd) * 100 : 0,
+            counts
+          });
+        });
+      });
+
+      return output;
+    }
+
+    // =========================================================================
+    // 5. RENDER PIPELINE (STUDIO CHARTS, DRILL-DOWN & PROGRESSIVE TABLES)
+    // =========================================================================
+    function renderApp() {
+      const sel = document.getElementById('scopeFilterSelect');
+      if (sel && sel.value !== state.scope) {
+        sel.value = state.scope;
+      }
+      updatePrintHeaderMeta();
+      renderVisualStudio();
+      renderMarksEntryTab();
+      renderAuditTab();
+    }
+
+    function updatePrintHeaderMeta() {
+      const scopeText = document.getElementById('scopeFilterSelect').selectedOptions[0]?.text || 'All Sections Combined (A + B + C)';
+      document.getElementById('scopeBannerText').textContent = `Scope: ${scopeText}`;
+      document.getElementById('printMetaLine').textContent = `${state.regulation} | Semester ${state.semester} | ${scopeText} | Stage: ${state.stage === 'regular' ? 'Regular' : 'Post-Revaluation'}`;
+      document.getElementById('printDateLine').textContent = `Generated: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+    }
+
+    function setChartMode(card, mode) {
+      state.chartModes[card] = mode;
+      const buttons = document.querySelectorAll(`[id^="toggle${card}-"]`);
+      buttons.forEach(btn => {
+        const isTarget = btn.id === `toggle${card}-${mode}`;
+        btn.className = isTarget
+          ? 'smc-pill-toggle active px-2.5 py-1 rounded-md text-[11px] font-semibold'
+          : 'smc-pill-toggle px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600';
+      });
+      persistState();
+      renderStudioCharts();
+    }
+
+    function clearDrilldown() {
+      state.drilldown = null;
+      renderDrilldownInspector();
+    }
+
+    function renderVisualStudio() {
+      const students = getFilteredStudents();
+      const regStats = computeCohortStats(students, 'regular');
+      const revStats = computeCohortStats(students, 'reval');
+      const curStats = state.stage === 'regular' ? regStats : revStats;
+      const rvLift = revStats.passPctReg - regStats.passPctReg;
+
+      // 6 Crisp KPI Cards
+      const kpis = [
+        {
+          title: 'Active Registered Cohort',
+          val: curStats.registered,
+          sub: `Nominal ${curStats.nominal} • Left ${curStats.left}`,
+          badge: `Appeared: ${curStats.appeared}`,
+          badgeCls: 'bg-slate-100 text-slate-700'
+        },
+        {
+          title: 'Regular Pass %',
+          val: `${regStats.passPctReg.toFixed(1)}%`,
+          sub: `${regStats.passed} / ${regStats.registered} All-Clear`,
+          badge: `App: ${regStats.passPctApp.toFixed(1)}%`,
+          badgeCls: 'bg-[#1B4E9B]/10 text-[#1B4E9B]'
+        },
+        {
+          title: 'Post-Revaluation Pass %',
+          val: `${revStats.passPctReg.toFixed(1)}%`,
+          sub: `${revStats.passed} / ${revStats.registered} All-Clear`,
+          badge: `App: ${revStats.passPctApp.toFixed(1)}%`,
+          badgeCls: 'bg-[#9EC22C]/25 text-slate-900'
+        },
+        {
+          title: 'Net RV Lift (+pp)',
+          val: `${rvLift >= 0 ? '+' : ''}${rvLift.toFixed(1)} pp`,
+          sub: `${revStats.passed - regStats.passed >= 0 ? '+' : ''}${revStats.passed - regStats.passed} students cleared`,
+          badge: rvLift > 0 ? 'Positive Lift' : 'Unchanged',
+          badgeCls: rvLift > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'
+        },
+        {
+          title: 'All-Clear Mean & Median SGPA',
+          val: curStats.meanSgpa ? curStats.meanSgpa.toFixed(2) : '—',
+          sub: `Median SGPA: ${curStats.medianSgpa ? curStats.medianSgpa.toFixed(2) : '—'}`,
+          badge: `${curStats.sgpas.length} Ranked`,
+          badgeCls: 'bg-[#1B4E9B]/10 text-[#1B4E9B]'
+        },
+        {
+          title: 'At-Risk / Backlog Count',
+          val: curStats.promoted + curStats.detained,
+          sub: `Promoted ${curStats.promoted} • Absent ${curStats.withAbsent}`,
+          badge: curStats.detained > 0 ? `Detained: ${curStats.detained}` : 'OU Promoted Rule',
+          badgeCls: 'bg-amber-100 text-amber-900'
+        }
+      ];
+
+      document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+        <div class="smc-card p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${k.title}</span>
+          </div>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-900 my-1">${k.val}</div>
+          <div class="flex items-center justify-between gap-1 text-[11px]">
+            <span class="text-slate-500 truncate">${k.sub}</span>
+            <span class="px-1.5 py-0.5 rounded font-semibold text-[10px] shrink-0 ${k.badgeCls}">${k.badge}</span>
+          </div>
+        </div>
+      `).join('');
+
+      renderStudioCharts();
+      renderDrilldownInspector();
+      renderProgressiveTables();
+    }
+
+    function renderStudioCharts() {
+      Object.values(activeCharts).forEach(ch => { if (ch) ch.destroy(); });
+      const students = getFilteredStudents();
+      const subActive = computeSubjectAnalytics(state.stage);
+      const subReg = computeSubjectAnalytics('regular');
+      const subRev = computeSubjectAnalytics('reval');
+
+      // -----------------------------------------------------------------------
+      // CARD A: Subject & Teaching-Group Studio (Ranked Benchmark vs RV Lift Dumbbell)
+      // -----------------------------------------------------------------------
+      const ctxA = document.getElementById('canvasCardA').getContext('2d');
+      if (state.chartModes.A === 'benchmark') {
+        document.getElementById('cardASubtitle').textContent = 'Ranked Pass % vs. 75% Departmental Target (Click bar to inspect)';
+        const sorted = [...subActive].sort((a, b) => b.passPctReg - a.passPctReg);
+        const labels = sorted.map(r => `${r.code} (${r.group})`);
+        const values = sorted.map(r => Number(r.passPctReg.toFixed(1)));
+        const targetLine = sorted.map(() => 75);
+
+        activeCharts.A = new Chart(ctxA, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Pass % (Registered)',
+                data: values,
+                backgroundColor: values.map(v => v >= 85 ? '#7EA31E' : (v >= 75 ? '#1B4E9B' : '#DC2626')),
+                borderRadius: 5,
+                barThickness: 16
+              },
+              {
+                type: 'line',
+                label: '75% Target Benchmark',
+                data: targetLine,
+                borderColor: '#D97706',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, els) => {
+              if (!els.length) return;
+              const item = sorted[els[0].index];
+              state.drilldown = {
+                type: 'subject',
+                subId: item.subId,
+                group: item.group,
+                label: `${item.code} — ${item.title} [${item.group}] (${item.faculty})`
+              };
+              renderDrilldownInspector();
+            },
+            scales: {
+              x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 10 } } },
+              y: { ticks: { font: { size: 10, weight: '600' } } }
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } },
+              tooltip: {
+                callbacks: {
+                  afterLabel: (ctx) => {
+                    const row = sorted[ctx.dataIndex];
+                    return row ? `Faculty: ${row.faculty} | Passed: ${row.passed}/${row.regd}` : '';
+                  }
+                }
+              }
+            }
+          }
+        });
+      } else {
+        document.getElementById('cardASubtitle').textContent = 'Pre-RV vs. Post-RV Pass % Dumbbell & Net Lift (Click to inspect)';
+        const labels = subReg.map(r => `${r.code} (${r.group})`);
+        const dumbbellRanges = subReg.map((r, i) => {
+          const v1 = Number(r.passPctReg.toFixed(1));
+          const v2 = Number((subRev[i]?.passPctReg ?? r.passPctReg).toFixed(1));
+          return [Math.min(v1, v2), Math.max(v1, v2)];
+        });
+        const regPts = subReg.map(r => Number(r.passPctReg.toFixed(1)));
+        const revPts = subRev.map(r => Number(r.passPctReg.toFixed(1)));
+
+        activeCharts.A = new Chart(ctxA, {
+          data: {
+            labels,
+            datasets: [
+              {
+                type: 'bar',
+                label: 'RV Shift Span',
+                data: dumbbellRanges,
+                backgroundColor: 'rgba(158, 194, 44, 0.45)',
+                borderColor: '#7EA31E',
+                borderWidth: 1,
+                barThickness: 8,
+                borderRadius: 4
+              },
+              {
+                type: 'scatter',
+                label: 'Regular Pass %',
+                data: regPts.map((v, i) => ({ x: v, y: labels[i] })),
+                backgroundColor: '#1B4E9B',
+                pointRadius: 6
+              },
+              {
+                type: 'scatter',
+                label: 'Post-RV Pass %',
+                data: revPts.map((v, i) => ({ x: v, y: labels[i] })),
+                backgroundColor: '#7EA31E',
+                pointRadius: 6
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, els) => {
+              if (!els.length) return;
+              const item = subReg[els[0].index];
+              state.drilldown = {
+                type: 'subject',
+                subId: item.subId,
+                group: item.group,
+                label: `RV Comparison: ${item.code} [${item.group}] (${item.faculty})`
+              };
+              renderDrilldownInspector();
+            },
+            scales: {
+              x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 10 } } },
+              y: { ticks: { font: { size: 10, weight: '600' } } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } }
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // CARD B: Backlog-Risk & Student Outcome Studio
+      // -----------------------------------------------------------------------
+      const ctxB = document.getElementById('canvasCardB').getContext('2d');
+      if (state.chartModes.B === 'risk') {
+        document.getElementById('cardBSubtitle').textContent = 'Student risk tiers by backlog load (Click tier to filter students)';
+        const tiers = [
+          { key: '0', label: '0 Backlogs (All-Clear PASS)', count: 0, color: '#7EA31E' },
+          { key: '1', label: '1 Backlog (Borderline)', count: 0, color: '#1B4E9B' },
+          { key: '2', label: '2 Backlogs (Moderate Risk)', count: 0, color: '#F59E0B' },
+          { key: '3+', label: '3+ Backlogs / Detained', count: 0, color: '#DC2626' },
+          { key: 'AB', label: 'Absent in ≥1 Paper (AB)', count: 0, color: '#64748B' }
+        ];
+
+        students.forEach(st => {
+          const ev = evaluateStudentRecord(st, state.stage);
+          if (ev.status === 'LEFT') return;
+          if (ev.absentCount > 0) tiers[4].count++;
+          if (ev.status === 'PASS') tiers[0].count++;
+          else if (ev.backlogTotal === 1) tiers[1].count++;
+          else if (ev.backlogTotal === 2) tiers[2].count++;
+          else tiers[3].count++;
+        });
+
+        activeCharts.B = new Chart(ctxB, {
+          type: 'bar',
+          data: {
+            labels: tiers.map(t => t.label),
+            datasets: [{
+              label: 'Students',
+              data: tiers.map(t => t.count),
+              backgroundColor: tiers.map(t => t.color),
+              borderRadius: 6,
+              barThickness: 20
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, els) => {
+              if (!els.length) return;
+              const t = tiers[els[0].index];
+              state.drilldown = { type: 'risk', tier: t.key, label: `Risk Tier: ${t.label}` };
+              renderDrilldownInspector();
+            },
+            scales: {
+              x: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } },
+              y: { ticks: { font: { size: 10, weight: '600' } } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      } else {
+        document.getElementById('cardBSubtitle').textContent = 'SGPA Band Distribution across Active Registered Students';
+        const bands = [
+          { key: '9+', label: '9.00–10.00 (Distinction+)', count: 0, color: '#7EA31E' },
+          { key: '8', label: '8.00–8.99 (First Class+)', count: 0, color: '#1B4E9B' },
+          { key: '7', label: '7.00–7.99 (First Class)', count: 0, color: '#3B82F6' },
+          { key: '6', label: '6.00–6.99 (Second Class)', count: 0, color: '#94A3B8' },
+          { key: '<6', label: '4.00–5.99 (Pass)', count: 0, color: '#CBD5E1' },
+          { key: 'W', label: 'Withheld (Promoted/Det.)', count: 0, color: '#F59E0B' }
+        ];
+
+        students.forEach(st => {
+          const ev = evaluateStudentRecord(st, state.stage);
+          if (ev.status === 'LEFT') return;
+          if (ev.status !== 'PASS' || ev.sgpa === null) bands[5].count++;
+          else if (ev.sgpa >= 9.0) bands[0].count++;
+          else if (ev.sgpa >= 8.0) bands[1].count++;
+          else if (ev.sgpa >= 7.0) bands[2].count++;
+          else if (ev.sgpa >= 6.0) bands[3].count++;
+          else bands[4].count++;
+        });
+
+        activeCharts.B = new Chart(ctxB, {
+          type: 'doughnut',
+          data: {
+            labels: bands.map(b => b.label),
+            datasets: [{
+              data: bands.map(b => b.count),
+              backgroundColor: bands.map(b => b.color),
+              borderColor: '#FFFFFF',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '58%',
+            onClick: (_, els) => {
+              if (!els.length) return;
+              const b = bands[els[0].index];
+              state.drilldown = { type: 'band', bandKey: b.key, label: `SGPA Band: ${b.label}` };
+              renderDrilldownInspector();
+            },
+            plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 10 } } } }
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // CARD C: Cross-Section & Gender Equity Studio
+      // -----------------------------------------------------------------------
+      const ctxC = document.getElementById('canvasCardC').getContext('2d');
+      if (state.chartModes.C === 'sections') {
+        document.getElementById('cardCSubtitle').textContent = 'Sections A, B & C comparison across Registered, Appeared & Mean SGPA';
+        const secs = ['A', 'B', 'C'];
+        const statsBySec = secs.map(sec => computeCohortStats(state.students.filter(s => s.section === sec), state.stage));
+
+        activeCharts.C = new Chart(ctxC, {
+          type: 'bar',
+          data: {
+            labels: ['Section A (Mr. Roy)', 'Section B (Dr. Arjun)', 'Section C (Ms. Priya)'],
+            datasets: [
+              { label: 'Pass % (Registered)', data: statsBySec.map(m => Number(m.passPctReg.toFixed(1))), backgroundColor: '#1B4E9B', borderRadius: 5 },
+              { label: 'Pass % (Appeared)', data: statsBySec.map(m => Number(m.passPctApp.toFixed(1))), backgroundColor: '#9EC22C', borderRadius: 5 },
+              { label: 'Mean SGPA (×10)', data: statsBySec.map(m => Number((m.meanSgpa * 10).toFixed(1))), backgroundColor: '#64748B', borderRadius: 5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, els) => {
+              if (!els.length) return;
+              const sec = secs[els[0].index];
+              state.drilldown = { type: 'section', section: sec, label: `Home Section ${sec} (${MENTORS_BY_SECTION[sec]})` };
+              renderDrilldownInspector();
+            },
+            scales: { y: { beginAtZero: true, max: 100, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 10, weight: '600' } } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } }
+          }
+        });
+      } else {
+        document.getElementById('cardCSubtitle').textContent = 'Gender-Wise Equity Audit (Female vs. Male Pass % & Mean SGPA)';
+        const fStats = computeCohortStats(students.filter(s => s.gender === 'F'), state.stage);
+        const mStats = computeCohortStats(students.filter(s => s.gender === 'M'), state.stage);
+
+        activeCharts.C = new Chart(ctxC, {
+          type: 'bar',
+          data: {
+            labels: [`Female (n=${fStats.registered})`, `Male (n=${mStats.registered})`],
+            datasets: [
+              { label: 'Pass % (Registered)', data: [Number(fStats.passPctReg.toFixed(1)), Number(mStats.passPctReg.toFixed(1))], backgroundColor: '#1B4E9B', borderRadius: 5 },
+              { label: 'Pass % (Appeared)', data: [Number(fStats.passPctApp.toFixed(1)), Number(mStats.passPctApp.toFixed(1))], backgroundColor: '#9EC22C', borderRadius: 5 },
+              { label: 'Mean SGPA (×10)', data: [Number((fStats.meanSgpa * 10).toFixed(1)), Number((mStats.meanSgpa * 10).toFixed(1))], backgroundColor: '#D97706', borderRadius: 5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 11, weight: '600' } } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } }
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // CARD D: Grade Spectrum & Quality Index
+      // -----------------------------------------------------------------------
+      const ctxD = document.getElementById('canvasCardD').getContext('2d');
+      if (state.chartModes.D === 'spectrum') {
+        document.getElementById('cardDSubtitle').textContent = 'OU CBCS Grade distribution (O to AB) across active evaluations';
+        const gKeys = ['O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F', 'AB'];
+        const totals = { O: 0, 'A+': 0, A: 0, 'B+': 0, B: 0, C: 0, D: 0, F: 0, AB: 0 };
+        subActive.forEach(r => gKeys.forEach(k => { totals[k] += r.counts[k] || 0; }));
+
+        activeCharts.D = new Chart(ctxD, {
+          type: 'bar',
+          data: {
+            labels: gKeys,
+            datasets: [{
+              label: 'Paper Count',
+              data: gKeys.map(k => totals[k]),
+              backgroundColor: gKeys.map(k =>
+                k === 'O' || k === 'A+' ? '#7EA31E' :
+                k === 'F' ? '#DC2626' :
+                k === 'AB' ? '#F59E0B' : '#1B4E9B'
+              ),
+              borderRadius: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } },
+              x: { ticks: { font: { size: 11, weight: '700' } } }
+            }
+          }
+        });
+      } else {
+        document.getElementById('cardDSubtitle').textContent = 'Honors / Distinction Rate (O & A+ Share %) per Course';
+        const schema = getSemSchema();
+        const codes = schema.subjects.map(s => s.code);
+        const honorsShares = codes.map(code => {
+          const rows = subActive.filter(r => r.code === code);
+          const reg = rows.reduce((s, r) => s + r.regd, 0);
+          const hon = rows.reduce((s, r) => s + r.counts.O + r.counts['A+'], 0);
+          return reg ? Number(((hon / reg) * 100).toFixed(1)) : 0;
+        });
+
+        activeCharts.D = new Chart(ctxD, {
+          type: 'radar',
+          data: {
+            labels: codes,
+            datasets: [{
+              label: 'O + A+ Share (%)',
+              data: honorsShares,
+              backgroundColor: 'rgba(158, 194, 44, 0.28)',
+              borderColor: '#1B4E9B',
+              pointBackgroundColor: '#7EA31E',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 25, font: { size: 9 } } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } }
+          }
+        });
+      }
+    }
+
+    function renderDrilldownInspector() {
+      const dd = state.drilldown;
+      const clearBtn = document.getElementById('clearDrilldownBtn');
+      const labelEl = document.getElementById('inspectorLabel');
+      const tbody = document.getElementById('inspectorTableBody');
+
+      let list = getFilteredStudents().filter(s => s.status !== 'LEFT');
+
+      if (!dd) {
+        clearBtn.classList.add('hidden');
+        labelEl.textContent = `Showing All Active Students in Current Scope (${list.length} Registered)`;
+      } else {
+        clearBtn.classList.remove('hidden');
+        labelEl.textContent = `Filtered by Chart Selection → ${dd.label}`;
+
+        if (dd.type === 'subject') {
+          const sub = getSemSchema().subjects.find(s => s.id === dd.subId);
+          if (sub) {
+            list = list.filter(st => getStudentGroupForSubject(st, sub) === dd.group);
+          }
+        } else if (dd.type === 'risk') {
+          list = list.filter(st => {
+            const ev = evaluateStudentRecord(st, state.stage);
+            if (dd.tier === '0') return ev.status === 'PASS';
+            if (dd.tier === '1') return ev.status !== 'PASS' && ev.backlogTotal === 1;
+            if (dd.tier === '2') return ev.status !== 'PASS' && ev.backlogTotal === 2;
+            if (dd.tier === '3+') return ev.status !== 'PASS' && ev.backlogTotal >= 3;
+            if (dd.tier === 'AB') return ev.absentCount > 0;
+            return true;
+          });
+        } else if (dd.type === 'band') {
+          list = list.filter(st => {
+            const ev = evaluateStudentRecord(st, state.stage);
+            if (dd.bandKey === 'W') return ev.status !== 'PASS' || ev.sgpa === null;
+            if (dd.bandKey === '9+') return ev.status === 'PASS' && ev.sgpa >= 9.0;
+            if (dd.bandKey === '8') return ev.status === 'PASS' && ev.sgpa >= 8.0 && ev.sgpa < 9.0;
+            if (dd.bandKey === '7') return ev.status === 'PASS' && ev.sgpa >= 7.0 && ev.sgpa < 8.0;
+            if (dd.bandKey === '6') return ev.status === 'PASS' && ev.sgpa >= 6.0 && ev.sgpa < 7.0;
+            if (dd.bandKey === '<6') return ev.status === 'PASS' && ev.sgpa < 6.0;
+            return true;
+          });
+        } else if (dd.type === 'section') {
+          list = state.students.filter(s => s.status !== 'LEFT' && s.section === dd.section);
+        }
+      }
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-4 text-center text-slate-500">No students match this chart slice.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.slice(0, 30).map(st => {
+        const ev = evaluateStudentRecord(st, state.stage);
+        let detail = 'All prescribed papers cleared';
+        if (dd && dd.type === 'subject') {
+          const g = ev.grades[dd.subId] || 'AB';
+          detail = `Selected Subject Grade: ${g}`;
+        } else if (ev.backlogTotal > 0) {
+          detail = [...ev.failedLabels.map(x => `${x} [F]`), ...ev.absentLabels.map(x => `${x} [AB]`)].join(', ');
+        }
+
+        const pill = ev.status === 'PASS'
+          ? 'bg-emerald-100 text-emerald-900'
+          : ev.status === 'DETAINED'
+            ? 'bg-rose-100 text-rose-900'
+            : 'bg-amber-100 text-amber-900';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-semibold text-slate-800">${st.ht}</td>
+            <td class="px-3 py-2 font-semibold text-slate-900">${st.name}</td>
+            <td class="px-2.5 py-2 text-center font-bold text-[#1B4E9B]">${st.section}</td>
+            <td class="px-2.5 py-2 text-slate-600">${st.lang} • ${st.track}</td>
+            <td class="px-2.5 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pill}">${ev.status}</span></td>
+            <td class="px-2.5 py-2 text-center font-extrabold text-[#1B4E9B]">${ev.sgpaText}</td>
+            <td class="px-3 py-2 text-slate-600">${detail}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderProgressiveTables() {
+      // 1. Faculty Summary Table
+      const subRows = computeSubjectAnalytics(state.stage);
+      document.getElementById('facultySummaryBody').innerHTML = subRows.map(r => {
+        const passBadge = r.passPctReg >= 85
+          ? 'bg-[#9EC22C]/30 text-slate-900 font-bold'
+          : r.passPctReg >= 75
+            ? 'bg-[#1B4E9B]/10 text-[#1B4E9B] font-bold'
+            : 'bg-rose-100 text-rose-900 font-bold';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-bold text-[#1B4E9B]">${r.code}</td>
+            <td class="px-3 py-2 font-semibold text-slate-800">${r.title}</td>
+            <td class="px-2 py-2 text-center">${r.credits}</td>
+            <td class="px-2.5 py-2"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${r.group}</span></td>
+            <td class="px-3 py-2 font-medium text-slate-700">${r.faculty}</td>
+            <td class="px-2 py-2 text-center font-semibold">${r.regd}</td>
+            <td class="px-2 py-2 text-center">${r.app}</td>
+            <td class="px-2 py-2 text-center font-bold text-emerald-700">${r.passed}</td>
+            <td class="px-2 py-2 text-center font-bold text-rose-700">${r.failed}</td>
+            <td class="px-2 py-2 text-center font-semibold text-amber-700">${r.absent}</td>
+            <td class="px-2.5 py-2 text-center"><span class="px-2 py-0.5 rounded-full ${passBadge}">${r.passPctReg.toFixed(1)}%</span></td>
+            <td class="px-2.5 py-2 text-center font-semibold">${r.passPctApp.toFixed(1)}%</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts.O}</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts['A+']}</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts.A}</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts['B+']}</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts.B}</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts.C}</td>
+            <td class="px-1.5 py-2 text-center bg-slate-50">${r.counts.D}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 2A. IQAC Strength & SGPA Bands
+      const scoped = getFilteredStudents();
+      const st = computeCohortStats(scoped, state.stage);
+      const pct = (n) => st.registered ? `${((n / st.registered) * 100).toFixed(1)}%` : '0.0%';
+      const b9 = st.sgpas.filter(x => x >= 9).length;
+      const b8 = st.sgpas.filter(x => x >= 8 && x < 9).length;
+      const b7 = st.sgpas.filter(x => x >= 7 && x < 8).length;
+      const b6 = st.sgpas.filter(x => x >= 6 && x < 7).length;
+      const bLow = st.sgpas.filter(x => x < 6).length;
+
+      const strengthRows = [
+        ['Total Nominal Roll Strength', st.nominal, '—'],
+        ['Discontinued / TC Issued (LEFT — Excluded)', st.left, '—'],
+        ['Active Registered Strength (OU Denominator)', st.registered, '100.0%'],
+        ['Appeared in Examinations', st.appeared, pct(st.appeared)],
+        ['All-Clear Passed (PASS)', st.passed, pct(st.passed)],
+        ['Promoted with Backlogs (PROMOTED)', st.promoted, pct(st.promoted)],
+        ['Detained', st.detained, pct(st.detained)],
+        ['SGPA 9.00 – 10.00 (Distinction+)', b9, pct(b9)],
+        ['SGPA 8.00 – 8.99 (First Class+)', b8, pct(b8)],
+        ['SGPA 7.00 – 7.99 (First Class)', b7, pct(b7)],
+        ['SGPA 6.00 – 6.99 (Second Class)', b6, pct(b6)],
+        ['SGPA 4.00 – 5.99 (Pass Class)', bLow, pct(bLow)]
+      ];
+      document.getElementById('iqacStrengthBody').innerHTML = strengthRows.map(([label, cnt, share]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-1.5 font-medium text-slate-800">${label}</td>
+          <td class="px-3 py-1.5 text-center font-bold">${cnt}</td>
+          <td class="px-3 py-1.5 text-center text-slate-600">${share}</td>
+        </tr>
+      `).join('');
+
+      // 2B. Cross-Section & Gender Equity Table
+      const slices = [
+        { label: `BBA Section A (${MENTORS_BY_SECTION.A})`, list: state.students.filter(s => s.section === 'A') },
+        { label: `BBA Section B (${MENTORS_BY_SECTION.B})`, list: state.students.filter(s => s.section === 'B') },
+        { label: `BBA Section C (${MENTORS_BY_SECTION.C})`, list: state.students.filter(s => s.section === 'C') },
+        { label: 'Female Students (Scoped)', list: scoped.filter(s => s.gender === 'F') },
+        { label: 'Male Students (Scoped)', list: scoped.filter(s => s.gender === 'M') },
+        { label: 'Total Active Cohort (Scoped)', list: scoped }
+      ];
+      document.getElementById('iqacSliceBody').innerHTML = slices.map((sl, idx) => {
+        const m = computeCohortStats(sl.list, state.stage);
+        const isLast = idx === slices.length - 1;
+        return `
+          <tr class="${isLast ? 'bg-slate-100 font-bold' : 'hover:bg-slate-50'}">
+            <td class="px-3 py-2 text-slate-800">${sl.label}</td>
+            <td class="px-2.5 py-2 text-center">${m.registered}</td>
+            <td class="px-2.5 py-2 text-center">${m.appeared}</td>
+            <td class="px-2.5 py-2 text-center text-emerald-700 font-bold">${m.passed}</td>
+            <td class="px-2.5 py-2 text-center text-[#1B4E9B] font-bold">${m.passPctReg.toFixed(1)}%</td>
+            <td class="px-2.5 py-2 text-center font-semibold">${m.meanSgpa ? m.meanSgpa.toFixed(2) : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. TAB 2: MARKS ENTRY, GUARDRAILS & OU PORTAL PASTE PARSER
+    // =========================================================================
+    function setEntryMode(mode) {
+      state.entryMode = mode;
+      document.getElementById('entryMode-mentor').className = mode === 'mentor'
+        ? 'smc-pill-toggle active px-2.5 py-1.5 rounded-md text-xs font-semibold'
+        : 'smc-pill-toggle px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-600';
+      document.getElementById('entryMode-faculty').className = mode === 'faculty'
+        ? 'smc-pill-toggle active px-2.5 py-1.5 rounded-md text-xs font-semibold'
+        : 'smc-pill-toggle px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-600';
+
+      const qSel = document.getElementById('facultySubjectQuickSelect');
+      if (mode === 'faculty') {
+        qSel.classList.remove('hidden');
+        const schema = getSemSchema();
+        const opts = [];
+        schema.subjects.forEach(sub => {
+          Object.entries(sub.faculty).forEach(([grp, fac]) => {
+            opts.push(`<option value="${sub.id}::${grp}">${sub.code} — ${sub.title.split('(')[0].trim()} [${grp}] (${fac})</option>`);
+          });
+        });
+        qSel.innerHTML = opts.join('');
+        state.facultyQuickFilter = qSel.value;
+      } else {
+        qSel.classList.add('hidden');
+        state.facultyQuickFilter = '';
+      }
+      renderEntryMatrix();
+    }
+
+    function onFacultyQuickSelect() {
+      state.facultyQuickFilter = document.getElementById('facultySubjectQuickSelect').value;
+      renderEntryMatrix();
+    }
+
+    function renderMarksEntryTab() {
+      renderEntryMatrix();
+    }
+
+    function renderEntryMatrix() {
+      const schema = getSemSchema();
+      let subjectsToShow = schema.subjects;
+      let studentsToShow = getFilteredStudents();
+
+      if (state.entryMode === 'faculty' && state.facultyQuickFilter) {
+        const [subId, grpTag] = state.facultyQuickFilter.split('::');
+        const targetSub = schema.subjects.find(s => s.id === subId);
+        if (targetSub) {
+          subjectsToShow = [targetSub];
+          studentsToShow = state.students.filter(st => getStudentGroupForSubject(st, targetSub) === grpTag);
+        }
+      }
+
+      const search = (document.getElementById('entrySearchInput').value || '').toLowerCase().trim();
+      const statusF = document.getElementById('entryStatusFilter').value;
+
+      studentsToShow = studentsToShow.filter(st => {
+        if (search && !st.ht.toLowerCase().includes(search) && !st.name.toLowerCase().includes(search)) return false;
+        if (statusF !== 'ALL') {
+          const ev = evaluateStudentRecord(st, state.stage);
+          if (ev.status !== statusF) return false;
+        }
+        return true;
+      });
+
+      const thead = document.getElementById('entryMatrixHead');
+      const tbody = document.getElementById('entryMatrixBody');
+
+      thead.innerHTML = `
+        <tr>
+          <th class="px-2.5 py-2.5 text-center">#</th>
+          <th class="px-3 py-2.5">HT Number</th>
+          <th class="px-3 py-2.5">Student Name</th>
+          <th class="px-2 py-2.5 text-center">Sec</th>
+          <th class="px-2.5 py-2.5">2nd Lang / Track</th>
+          ${subjectsToShow.map(s => `<th class="px-2 py-2.5 text-center" title="${s.title}">${s.code}<div class="text-[9px] font-normal text-white/75">${s.credits} Cr</div></th>`).join('')}
+          <th class="px-2.5 py-2.5 text-center">Cr.Pts</th>
+          <th class="px-2.5 py-2.5 text-center">Result</th>
+          <th class="px-2.5 py-2.5 text-center">SGPA</th>
+          <th class="px-2.5 py-2.5 text-center">Edit</th>
+        </tr>
+      `;
+
+      if (!studentsToShow.length) {
+        tbody.innerHTML = `<tr><td colspan="${subjectsToShow.length + 9}" class="px-4 py-8 text-center text-slate-500">No students match the active filter criteria.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = studentsToShow.map((st, idx) => {
+        const ev = evaluateStudentRecord(st, state.stage);
+        const regGrades = (state.grades[state.regulation]?.[state.semester]?.regular?.[st.ht]) || {};
+        const isLeft = st.status === 'LEFT';
+        const statusChip = ev.status === 'PASS'
+          ? 'bg-emerald-100 text-emerald-900'
+          : ev.status === 'PROMOTED'
+            ? 'bg-amber-100 text-amber-900'
+            : ev.status === 'DETAINED'
+              ? 'bg-rose-100 text-rose-900'
+              : 'bg-slate-200 text-slate-700';
+
+        return `
+          <tr class="${isLeft ? 'bg-slate-100/75 opacity-75' : 'hover:bg-slate-50'}">
+            <td class="px-2.5 py-2 text-center text-slate-500">${idx + 1}</td>
+            <td class="px-3 py-2 font-mono font-semibold text-slate-800">${st.ht}</td>
+            <td class="px-3 py-2 font-semibold text-slate-900">${st.name} <span class="text-[10px] font-normal text-slate-400">(${st.gender})</span></td>
+            <td class="px-2 py-2 text-center font-bold text-[#1B4E9B]">${st.section}</td>
+            <td class="px-2.5 py-2 text-[11px]">
+              <span class="font-medium text-slate-700">${st.lang}</span>
+              <span class="block text-[10px] text-[#7EA31E] font-semibold">${st.track} (${st.group})</span>
+            </td>
+            ${subjectsToShow.map(sub => {
+              const notApplicable = isLeft || (sub.type === 'LANGUAGE' && !st.lang);
+              if (notApplicable) {
+                return `<td class="px-2 py-2 text-center bg-slate-200/70 text-[10px] font-semibold text-slate-400 select-none" title="Locked / Not Applicable">${isLeft ? 'LEFT' : 'N/A'}</td>`;
+              }
+              const val = (ev.grades[sub.id] || '').toUpperCase();
+              const regVal = (regGrades[sub.id] || '').toUpperCase();
+              const isRvChanged = state.stage === 'reval' && val !== regVal;
+              const selTone = isRvChanged
+                ? 'bg-[#9EC22C]/30 border-[#7EA31E] ring-1 ring-[#7EA31E] text-slate-950 font-extrabold'
+                : val === 'F'
+                  ? 'bg-rose-50 border-rose-300 text-rose-800 font-bold'
+                  : val === 'AB'
+                    ? 'bg-amber-50 border-amber-300 text-amber-800 font-bold'
+                    : (val === 'O' || val === 'A+')
+                      ? 'bg-[#9EC22C]/15 border-[#7EA31E]/70 text-slate-900 font-bold'
+                      : 'bg-white border-slate-300 text-slate-800 font-semibold';
+
+              return `
+                <td class="px-1.5 py-2 text-center">
+                  <select onchange="handleGradeChange('${st.ht}', '${sub.id}', this.value)" title="${isRvChanged ? `Changed in RV from ${regVal || '--'} to ${val}` : ''}" class="grade-select text-xs px-2 py-1 rounded border ${selTone} focus:outline-none focus:ring-1 focus:ring-[#1B4E9B]">
+                    <option value="">--</option>
+                    ${VALID_GRADES.map(g => `<option value="${g}" ${val === g ? 'selected' : ''}>${g}</option>`).join('')}
+                  </select>
+                  ${isRvChanged ? `<div class="text-[9px] font-bold text-[#4D660F] mt-0.5">RV: ${regVal || '--'}→${val}</div>` : ''}
+                </td>
+              `;
+            }).join('')}
+            <td class="px-2.5 py-2 text-center font-semibold text-slate-700">${isLeft ? '—' : `${ev.creditPts}/${ev.prescribedCr * 10}`}</td>
+            <td class="px-2.5 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusChip}">${ev.status}</span></td>
+            <td class="px-2.5 py-2 text-center font-extrabold ${ev.status === 'PASS' ? 'text-[#1B4E9B]' : 'text-amber-700'}">${ev.sgpaText}</td>
+            <td class="px-2.5 py-2 text-center">
+              <button type="button" onclick="openStudentModal('${st.ht}')" class="text-[11px] font-semibold text-[#1B4E9B] hover:underline">Edit</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleGradeChange(ht, subId, newGrade) {
+      const reg = state.regulation;
+      const sem = state.semester;
+      const stg = state.stage;
+      if (!state.grades[reg][sem][stg][ht]) state.grades[reg][sem][stg][ht] = {};
+      state.grades[reg][sem][stg][ht][subId] = newGrade;
+
+      if (stg === 'regular') {
+        if (!state.grades[reg][sem].reval[ht]) state.grades[reg][sem].reval[ht] = {};
+        if (!state.grades[reg][sem].reval[ht][subId]) {
+          state.grades[reg][sem].reval[ht][subId] = newGrade;
+        }
+      }
+      persistState();
+      renderApp();
+    }
+
+    function fillSamplePortalSnippet() {
+      document.getElementById('portalPasteArea').value = `UG(CBCS) BBA. Sem-I Backlog & Sem-II Regular July-2026 (RV) Results
+Personal Details
+Hall Ticket No. 120925684139 Gender FEMALE
+Name RIKISHA AGARWAL Father's Name SUNIL KUMAR AGARWAL
+Course BBA(CBCS) Medium ENGLISH
+Marks Details
+Code Subject Credits Grade Secured
+201 ENGLISH 2 5 A+
+211 FRENCH 2 5 O
+217 FINANCIAL ACCOUNTING 5 A+
+215 BUSINESS STATISTICS 5 O
+214 ORGANISATION BEHAVIOUR 5 O
+Result
+Semester 2 Result with SGPA PASSED-9.6`;
+    }
+
+    function parseOuPortalPaste() {
+      const text = document.getElementById('portalPasteArea').value || '';
+      const statusBox = document.getElementById('portalParseStatus');
+      if (!text.trim()) {
+        statusBox.innerHTML = `<span class="text-rose-700">Paste copied text from the Osmania University results screen first.</span>`;
+        return;
+      }
+
+      const htMatch = text.match(/\b(\d{12})\b/);
+      if (!htMatch) {
+        statusBox.innerHTML = `<span class="text-rose-700">No 12-digit Hall Ticket Number detected in pasted text.</span>`;
+        return;
+      }
+
+      const ht = htMatch[1];
+      const student = state.students.find(s => s.ht === ht);
+      if (!student) {
+        statusBox.innerHTML = `<span class="text-rose-700">Hall Ticket <strong>${ht}</strong> is not in the roster. Click "+ Add Student" first.</span>`;
+        return;
+      }
+
+      const portalSgpaMatch = text.match(/PASSED\s*[-:]\s*(\d+\.\d+)/i);
+      const portalSgpa = portalSgpaMatch ? Number(portalSgpaMatch[1]) : null;
+      const schema = getSemSchema();
+      const extracted = {};
+      let matched = 0;
+
+      text.split(/\r?\n/).forEach(line => {
+        const m = line.trim().match(/\b(\d)\s+(O|A\+|A|B\+|B|C|D|F|AB)\b$/i);
+        if (!m) return;
+        const gr = m[2].toUpperCase();
+        const up = line.toUpperCase();
+
+        schema.subjects.forEach(sub => {
+          const tUp = sub.title.toUpperCase();
+          if (sub.type === 'LANGUAGE' && /(TELUGU|HINDI|URDU|SANSKRIT|FRENCH|ARABIC|SECOND LANGUAGE)/i.test(up)) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('ENGLISH') && up.includes('ENGLISH')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('FINANCIAL ACCOUNTING') && up.includes('FINANCIAL ACCOUNTING')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('BUSINESS STATISTICS') && up.includes('BUSINESS STATISTICS')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('ORGANIZATIONAL BEHAVIOUR') && (up.includes('ORGANISATION BEHAVIOUR') || up.includes('ORGANIZATIONAL BEHAVIOUR'))) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('PRINCIPLES') && up.includes('PRINCIPLES')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('ECONOMICS') && up.includes('ECONOMICS')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('MARKETING') && up.includes('MARKETING')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('HUMAN RESOURCE') && up.includes('HUMAN RESOURCE')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('FINANCIAL MANAGEMENT') && up.includes('FINANCIAL MANAGEMENT')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('LAW') && up.includes('LAW')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('OPERATIONS MANAGEMENT') && up.includes('OPERATIONS MANAGEMENT')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('OPERATIONS RESEARCH') && up.includes('OPERATIONS RESEARCH')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('RESEARCH METHODS') && up.includes('RESEARCH METHODS')) {
+            extracted[sub.id] = gr; matched++;
+          } else if (tUp.includes('STRATEGIC MANAGEMENT') && up.includes('STRATEGIC MANAGEMENT')) {
+            extracted[sub.id] = gr; matched++;
+          }
+        });
+      });
+
+      if (!matched) {
+        statusBox.innerHTML = `<span class="text-amber-700">Found HT <strong>${ht} (${student.name})</strong>, but no subject titles matched Semester ${state.semester}.</span>`;
+        return;
+      }
+
+      const reg = state.regulation;
+      const sem = state.semester;
+      const stg = state.stage;
+      if (!state.grades[reg][sem][stg][ht]) state.grades[reg][sem][stg][ht] = {};
+      Object.assign(state.grades[reg][sem][stg][ht], extracted);
+      if (stg === 'regular') {
+        if (!state.grades[reg][sem].reval[ht]) state.grades[reg][sem].reval[ht] = {};
+        Object.assign(state.grades[reg][sem].reval[ht], extracted);
+      }
+
+      persistState();
+      renderApp();
+
+      const ev = evaluateStudentRecord(student, stg);
+      const sgpaCheck = portalSgpa !== null
+        ? (Math.abs((ev.sgpa || 0) - portalSgpa) < 0.05
+            ? `<span class="text-emerald-700 font-bold">✓ SGPA matches OU Portal (${portalSgpa})</span>`
+            : `<span class="text-rose-700 font-bold">⚠ Mismatch: OU Portal (${portalSgpa}) vs Computed (${ev.sgpaText})</span>`)
+        : '';
+
+      statusBox.innerHTML = `<span class="text-emerald-800">Updated <strong>${matched} subjects</strong> for <strong>${student.name} (${ht})</strong>. ${sgpaCheck}</span>`;
+      notify(`Parsed OU result for ${student.name} (${ht})`, 'success');
+    }
+
+    // =========================================================================
+    // 7. TAB 3: REVALUATION & AUDIT ROSTERS
+    // =========================================================================
+    function setAuditSubTab(subTab) {
+      state.auditSubTab = subTab;
+      ['reval', 'toppers', 'backlogs', 'absentees'].forEach(id => {
+        const btn = document.getElementById(`auditSub-${id}`);
+        btn.className = id === subTab
+          ? 'smc-pill-toggle active px-3 py-1.5 rounded-lg text-xs font-semibold'
+          : 'smc-pill-toggle px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60';
+      });
+      renderAuditTab();
+    }
+
+    function renderAuditTab() {
+      const students = getFilteredStudents();
+      const schema = getSemSchema();
+      let promotedToPass = 0;
+      let partialClear = 0;
+      let higherSgpa = 0;
+      let reverted = 0;
+
+      const revalLog = [];
+      const toppers = [];
+      const backlogs = [];
+      const absLeft = [];
+
+      students.forEach(st => {
+        const evReg = evaluateStudentRecord(st, 'regular');
+        const evRev = evaluateStudentRecord(st, 'reval');
+        const evCur = state.stage === 'regular' ? evReg : evRev;
+
+        if (st.status === 'LEFT') {
+          absLeft.push({ st, flag: 'LEFT', detail: 'Discontinued / TC Issued (Excluded from OU Denominator)' });
+          return;
+        }
+
+        // Revaluation diff
+        const diffs = [];
+        schema.subjects.forEach(sub => {
+          const g1 = (evReg.grades[sub.id] || '').toUpperCase();
+          const g2 = (evRev.grades[sub.id] || '').toUpperCase();
+          if (g1 !== g2) diffs.push(`${sub.code}: ${g1 || '--'} → ${g2 || '--'}`);
+        });
+
+        let remark = 'NO CHANGE';
+        let badge = 'bg-slate-100 text-slate-600';
+        if (evReg.status !== 'PASS' && evRev.status === 'PASS') {
+          promotedToPass++;
+          remark = 'PROMOTED → ALL-CLEAR PASS';
+          badge = 'bg-[#9EC22C]/30 text-slate-900 font-bold';
+        } else if (evReg.status === 'PASS' && evRev.status !== 'PASS') {
+          reverted++;
+          remark = 'REVERTED / LOWERED';
+          badge = 'bg-rose-100 text-rose-900 font-bold';
+        } else if (evRev.backlogTotal < evReg.backlogTotal) {
+          partialClear++;
+          remark = `PARTIAL CLEARANCE (-${evReg.backlogTotal - evRev.backlogTotal} paper)`;
+          badge = 'bg-sky-100 text-sky-900 font-bold';
+        } else if (evReg.sgpa !== null && evRev.sgpa !== null && evRev.sgpa > evReg.sgpa) {
+          higherSgpa++;
+          remark = `HIGHER SGPA (+${(evRev.sgpa - evReg.sgpa).toFixed(2)})`;
+          badge = 'bg-indigo-100 text-indigo-900 font-bold';
+        } else if (diffs.length > 0) {
+          remark = 'GRADE MODIFIED';
+          badge = 'bg-amber-100 text-amber-900 font-semibold';
+        }
+
+        if (diffs.length > 0 || evReg.status !== evRev.status) {
+          revalLog.push({ st, diffs, evReg, evRev, remark, badge });
+        }
+
+        // Current stage audit rosters
+        if (evCur.absentCount > 0) {
+          absLeft.push({ st, flag: 'AB', detail: `Absent in: ${evCur.absentLabels.join(', ')}` });
+        }
+        if (evCur.status === 'PASS' && evCur.sgpa !== null) {
+          toppers.push({ st, sgpa: evCur.sgpa, creditPts: evCur.creditPts });
+        } else {
+          const papers = [...evCur.failedLabels.map(x => `${x} [F]`), ...evCur.absentLabels.map(x => `${x} [AB]`)];
+          backlogs.push({ st, status: evCur.status, count: evCur.backlogTotal, papers: papers.join(', ') || 'Detained' });
+        }
+      });
+
+      document.getElementById('revalImpactKpis').innerHTML = `
+        <div class="smc-card p-3.5 border-l-4 border-l-[#7EA31E]">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Promoted → All-Clear Pass</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${promotedToPass}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Full backlog clearance via RV</div>
+        </div>
+        <div class="smc-card p-3.5 border-l-4 border-l-[#1B4E9B]">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Partial Backlog Clearance</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${partialClear}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Cleared ≥1 paper, still Promoted</div>
+        </div>
+        <div class="smc-card p-3.5 border-l-4 border-l-sky-500">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Higher SGPA (Already Pass)</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${higherSgpa}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Grade point improvement</div>
+        </div>
+        <div class="smc-card p-3.5 border-l-4 border-l-rose-500">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Reverted / Lowered</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${reverted}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Downward revaluation shifts</div>
+        </div>
+      `;
+
+      const head = document.getElementById('auditRosterHead');
+      const body = document.getElementById('auditRosterBody');
+      const countBadge = document.getElementById('auditRosterCountBadge');
+
+      if (state.auditSubTab === 'reval') {
+        countBadge.textContent = `${revalLog.length} student(s) with post-revaluation updates`;
+        head.innerHTML = `<tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">HT Number</th><th class="px-3 py-2.5">Student Name</th><th class="px-2.5 py-2.5 text-center">Sec</th><th class="px-3 py-2.5">Paper Grade Shift</th><th class="px-2.5 py-2.5 text-center">Regular</th><th class="px-2.5 py-2.5 text-center">Post-RV</th><th class="px-3 py-2.5">Outcome</th></tr>`;
+        body.innerHTML = revalLog.length
+          ? revalLog.map((r, i) => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-2 text-slate-500">${i + 1}</td>
+                <td class="px-3 py-2 font-mono font-semibold">${r.st.ht}</td>
+                <td class="px-3 py-2 font-semibold text-slate-900">${r.st.name}</td>
+                <td class="px-2.5 py-2 text-center font-bold text-[#1B4E9B]">${r.st.section}</td>
+                <td class="px-3 py-2 font-mono text-slate-700">${r.diffs.join(' | ')}</td>
+                <td class="px-2.5 py-2 text-center font-semibold">${r.evReg.sgpaText}</td>
+                <td class="px-2.5 py-2 text-center font-bold text-[#1B4E9B]">${r.evRev.sgpaText}</td>
+                <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] ${r.badge}">${r.remark}</span></td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No post-revaluation changes recorded in this scope.</td></tr>`;
+      } else if (state.auditSubTab === 'toppers') {
+        toppers.sort((a, b) => b.sgpa - a.sgpa || b.creditPts - a.creditPts);
+        countBadge.textContent = `${toppers.length} all-clear passed students ranked by SGPA`;
+        head.innerHTML = `<tr><th class="px-3 py-2.5 text-center">Rank</th><th class="px-3 py-2.5">HT Number</th><th class="px-3 py-2.5">Student Name</th><th class="px-2.5 py-2.5 text-center">Sec</th><th class="px-2.5 py-2.5">2nd Lang / Track</th><th class="px-2.5 py-2.5 text-center">Credit Pts</th><th class="px-2.5 py-2.5 text-center">SGPA</th><th class="px-3 py-2.5">Division</th></tr>`;
+        body.innerHTML = toppers.length
+          ? toppers.map((t, i) => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-2 text-center font-extrabold text-[#1B4E9B]">${i + 1}</td>
+                <td class="px-3 py-2 font-mono font-semibold">${t.st.ht}</td>
+                <td class="px-3 py-2 font-semibold text-slate-900">${t.st.name}</td>
+                <td class="px-2.5 py-2 text-center font-bold">${t.st.section}</td>
+                <td class="px-2.5 py-2 text-slate-600">${t.st.lang} • ${t.st.track}</td>
+                <td class="px-2.5 py-2 text-center font-semibold">${t.creditPts}</td>
+                <td class="px-2.5 py-2 text-center font-extrabold text-[#7EA31E]">${t.sgpa.toFixed(2)}</td>
+                <td class="px-3 py-2 font-semibold text-slate-700">${t.sgpa >= 9 ? 'First Class with Distinction+' : t.sgpa >= 7 ? 'First Class' : 'Second / Pass Class'}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No all-clear students in scope.</td></tr>`;
+      } else if (state.auditSubTab === 'backlogs') {
+        backlogs.sort((a, b) => b.count - a.count);
+        countBadge.textContent = `${backlogs.length} student(s) requiring backlog / remedial intervention`;
+        head.innerHTML = `<tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">HT Number</th><th class="px-3 py-2.5">Student Name</th><th class="px-2.5 py-2.5 text-center">Sec</th><th class="px-2.5 py-2.5 text-center">Status</th><th class="px-2.5 py-2.5 text-center">Backlogs</th><th class="px-3 py-2.5">Failed / Absent Papers</th></tr>`;
+        body.innerHTML = backlogs.length
+          ? backlogs.map((b, i) => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-2 text-slate-500">${i + 1}</td>
+                <td class="px-3 py-2 font-mono font-semibold">${b.st.ht}</td>
+                <td class="px-3 py-2 font-semibold text-slate-900">${b.st.name}</td>
+                <td class="px-2.5 py-2 text-center font-bold">${b.st.section}</td>
+                <td class="px-2.5 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${b.status === 'DETAINED' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900'}">${b.status}</span></td>
+                <td class="px-2.5 py-2 text-center font-bold text-rose-700">${b.count}</td>
+                <td class="px-3 py-2 text-slate-700">${b.papers}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Zero backlogs in current scope!</td></tr>`;
+      } else {
+        countBadge.textContent = `${absLeft.length} absentee / discontinued nominal roll record(s)`;
+        head.innerHTML = `<tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">HT Number</th><th class="px-3 py-2.5">Student Name</th><th class="px-2.5 py-2.5 text-center">Sec</th><th class="px-2.5 py-2.5 text-center">Audit Flag</th><th class="px-3 py-2.5">Exam Branch Note</th></tr>`;
+        body.innerHTML = absLeft.length
+          ? absLeft.map((a, i) => `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-2 text-slate-500">${i + 1}</td>
+                <td class="px-3 py-2 font-mono font-semibold">${a.st.ht}</td>
+                <td class="px-3 py-2 font-semibold text-slate-900">${a.st.name}</td>
+                <td class="px-2.5 py-2 text-center font-bold">${a.st.section}</td>
+                <td class="px-2.5 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.flag === 'LEFT' ? 'bg-slate-200 text-slate-800' : 'bg-amber-100 text-amber-900'}">${a.flag}</span></td>
+                <td class="px-3 py-2 text-slate-700">${a.detail}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No absentees or discontinued students in current scope.</td></tr>`;
+      }
+    }
+
+    // =========================================================================
+    // 8. MODALS (ADD/EDIT STUDENT & COURSE CONFIGURATOR)
+    // =========================================================================
+    function openStudentModal(ht = '') {
+      const modal = document.getElementById('studentModal');
+      if (ht) {
+        const st = state.students.find(s => s.ht === ht);
+        if (!st) return;
+        document.getElementById('studentModalHeading').textContent = `Edit Student — ${st.ht}`;
+        document.getElementById('stuOrigHt').value = st.ht;
+        document.getElementById('stuHt').value = st.ht;
+        document.getElementById('stuName').value = st.name;
+        document.getElementById('stuGender').value = st.gender;
+        document.getElementById('stuSection').value = st.section;
+        document.getElementById('stuStatus').value = st.status;
+        document.getElementById('stuLang').value = st.lang;
+        document.getElementById('stuTrack').value = st.track;
+        document.getElementById('stuGroup').value = st.group;
+        document.getElementById('stuDetained').value = String(Boolean(st.detained));
+      } else {
+        document.getElementById('studentModalHeading').textContent = 'Add Student to Master Roster';
+        document.getElementById('stuOrigHt').value = '';
+        document.getElementById('stuHt').value = '';
+        document.getElementById('stuName').value = '';
+        document.getElementById('stuGender').value = 'F';
+        document.getElementById('stuSection').value = state.scope.startsWith('SEC_') ? state.scope.replace('SEC_', '') : 'B';
+        document.getElementById('stuStatus').value = 'ACTIVE';
+        document.getElementById('stuLang').value = 'Sanskrit';
+        document.getElementById('stuTrack').value = 'Business Analytics';
+        document.getElementById('stuGroup').value = '5B+5C';
+        document.getElementById('stuDetained').value = 'false';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStudentModal() {
+      const modal = document.getElementById('studentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveStudent(e) {
+      e.preventDefault();
+      const orig = document.getElementById('stuOrigHt').value.trim();
+      const ht = document.getElementById('stuHt').value.trim();
+      const name = document.getElementById('stuName').value.trim().toUpperCase();
+      const gender = document.getElementById('stuGender').value;
+      const section = document.getElementById('stuSection').value;
+      const status = document.getElementById('stuStatus').value;
+      const lang = document.getElementById('stuLang').value;
+      const track = document.getElementById('stuTrack').value;
+      const group = document.getElementById('stuGroup').value;
+      const detained = document.getElementById('stuDetained').value === 'true';
+
+      if (!orig && state.students.some(s => s.ht === ht)) {
+        notify(`Hall Ticket ${ht} already exists in the roster.`, 'error');
+        return;
+      }
+
+      const record = { ht, name, gender, section, lang, track, group, status, detained };
+      if (orig) {
+        const idx = state.students.findIndex(s => s.ht === orig);
+        if (idx !== -1) state.students[idx] = record;
+      } else {
+        state.students.push(record);
+      }
+      persistState();
+      closeStudentModal();
+      renderApp();
+      notify(`Saved ${name} (${ht}).`, 'success');
+    }
+
+    function openCourseConfigModal() {
+      const schema = getSemSchema();
+      const rows = [];
+      schema.subjects.forEach(sub => {
+        Object.entries(sub.faculty).forEach(([grp, fac]) => {
+          rows.push(`
+            <tr>
+              <td class="px-3 py-2 font-mono font-bold text-[#1B4E9B]">${sub.code}</td>
+              <td class="px-3 py-2">
+                <input type="text" value="${sub.title}" onchange="updateSubTitle('${sub.id}', this.value)" class="w-full text-xs font-medium border-b border-dashed border-slate-300 focus:border-[#1B4E9B] focus:outline-none py-0.5" />
+              </td>
+              <td class="px-2.5 py-2 text-center font-semibold">${sub.credits}</td>
+              <td class="px-3 py-2"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${grp}</span></td>
+              <td class="px-3 py-2">
+                <input type="text" value="${fac}" onchange="updateSubFaculty('${sub.id}', '${grp}', this.value)" class="w-48 text-xs font-medium border-b border-dashed border-slate-300 focus:border-[#1B4E9B] focus:outline-none py-0.5" />
+              </td>
+            </tr>
+          `);
+        });
+      });
+      document.getElementById('courseConfigModalBody').innerHTML = rows.join('');
+      const modal = document.getElementById('courseConfigModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCourseConfigModal() {
+      const modal = document.getElementById('courseConfigModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      populateScopeDropdown();
+      renderApp();
+    }
+
+    function updateSubTitle(subId, val) {
+      const sub = getSemSchema().subjects.find(s => s.id === subId);
+      if (sub && val.trim()) {
+        sub.title = val.trim();
+        persistState();
+      }
+    }
+
+    function updateSubFaculty(subId, grp, val) {
+      const sub = getSemSchema().subjects.find(s => s.id === subId);
+      if (sub) {
+        sub.faculty[grp] = val.trim() || 'TBA';
+        persistState();
+      }
+    }
+
+    // =========================================================================
+    // 9. DATA & SYNC + EXPORT REPORT DROPDOWN ACTIONS
+    // =========================================================================
+    function loadSampleCohort() {
+      document.getElementById('menuData').classList.add('hidden');
+      state = createSampleDataset();
+      persistState();
+      syncHeaderControls();
+      renderApp();
+      notify('Loaded St. Mary\'s BBA 2025–28 sample cohort (Sections A, B & C).', 'success');
+    }
+
+    function resetWorkspaceEmpty() {
+      document.getElementById('menuData').classList.add('hidden');
+      const fresh = createSampleDataset();
+      fresh.students = [];
+      ['R25', 'R26'].forEach(r => {
+        for (let s = 1; s <= 6; s++) fresh.grades[r][s] = { regular: {}, reval: {} };
+      });
+      state = fresh;
+      persistState();
+      syncHeaderControls();
+      renderApp();
+      notify('Workspace cleared. Ready for fresh roster import or entry.', 'warning');
+    }
+
+    function backupSectionJson() {
+      document.getElementById('menuExport').classList.add('hidden');
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `StMarys_BBA_${state.regulation}_Sem${state.semester}_${state.scope}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      notify('Downloaded Section JSON backup.', 'success');
+    }
+
+    function mergeIncomingJsonObject(incoming) {
+      if (!incoming || !Array.isArray(incoming.students)) return 0;
+      let count = 0;
+      incoming.students.forEach(st => {
+        const idx = state.students.findIndex(x => x.ht === st.ht);
+        if (idx === -1) state.students.push(st);
+        else state.students[idx] = { ...state.students[idx], ...st };
+        count++;
+      });
+      ['R25', 'R26'].forEach(reg => {
+        if (!incoming.grades?.[reg]) return;
+        for (let s = 1; s <= 6; s++) {
+          if (!incoming.grades[reg][s]) continue;
+          ['regular', 'reval'].forEach(stg => {
+            const map = incoming.grades[reg][s][stg] || {};
+            Object.entries(map).forEach(([ht, gObj]) => {
+              if (!state.grades[reg][s][stg][ht]) state.grades[reg][s][stg][ht] = {};
+              Object.assign(state.grades[reg][s][stg][ht], gObj);
+            });
+          });
+        }
+      });
+      return count;
+    }
+
+    function handleFileImport(event, type) {
+      document.getElementById('menuData').classList.add('hidden');
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (type === 'json') {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const n = mergeIncomingJsonObject(parsed);
+            persistState();
+            renderApp();
+            notify(`Imported ${n} student records from JSON.`, 'success');
+          } catch (err) {
+            notify('Invalid JSON file format.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const wb = XLSX.read(e.target.result, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            let n = 0;
+            rows.forEach(r => {
+              const ht = String(r['HT Number'] || r['Hall Ticket'] || r['HT_Number'] || '').trim();
+              const name = String(r['Name of the Student'] || r['Student Name'] || r['Name'] || '').trim().toUpperCase();
+              if (!ht || !name) return;
+              const section = String(r['Home Section'] || r['Section'] || 'B').trim().toUpperCase().slice(0, 1) || 'B';
+              const gender = String(r['Gender'] || r['Gender (M/F)'] || 'F').trim().toUpperCase().slice(0, 1) || 'F';
+              const lang = String(r['Second Language'] || r['Language'] || 'Sanskrit').trim();
+              const track = String(r['Major Track'] || r['Specialization'] || 'Business Analytics').trim();
+              const group = String(r['Teaching Group'] || '5B+5C').trim();
+              const status = String(r['Status'] || 'ACTIVE').trim().toUpperCase() === 'LEFT' ? 'LEFT' : 'ACTIVE';
+              const idx = state.students.findIndex(s => s.ht === ht);
+              const obj = { ht, name, gender, section, lang, track, group, status, detained: false };
+              if (idx === -1) state.students.push(obj);
+              else state.students[idx] = { ...state.students[idx], ...obj };
+              n++;
+            });
+            persistState();
+            renderApp();
+            notify(`Imported ${n} student records from Excel.`, 'success');
+          } catch (err) {
+            notify('Could not read Excel file: ' + err.message, 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+      event.target.value = '';
+    }
+
+    async function handleMultiJsonMerge(event) {
+      document.getElementById('menuData').classList.add('hidden');
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      let totalMerged = 0;
+      for (const f of files) {
+        const txt = await f.text();
+        try {
+          totalMerged += mergeIncomingJsonObject(JSON.parse(txt));
+        } catch (e) { /* skip malformed file */ }
+      }
+      persistState();
+      renderApp();
+      notify(`Merged ${files.length} section file(s) (${totalMerged} total student records).`, 'success');
+      event.target.value = '';
+    }
+
+    function exportMultiSheetExcel() {
+      document.getElementById('menuExport').classList.add('hidden');
+      const wb = XLSX.utils.book_new();
+      const schema = getSemSchema();
+      const students = getFilteredStudents();
+      const st = computeCohortStats(students, state.stage);
+      const subRows = computeSubjectAnalytics(state.stage);
+
+      // Sheet 1: Executive & IQAC Summary
+      const s1 = [
+        ["ST. MARY'S COLLEGE, YOUSUFGUDA, HYDERABAD"],
+        [`DEPARTMENT OF BUSINESS MANAGEMENT — BBA CBCS RESULT ANALYSIS (${state.regulation} | SEMESTER ${state.semester})`],
+        [],
+        ['COHORT KPI SUMMARY', 'VALUE'],
+        ['Total Nominal Roll', st.nominal],
+        ['Discontinued / Left (Excluded)', st.left],
+        ['Active Registered Strength (OU Denominator)', st.registered],
+        ['Total Appeared', st.appeared],
+        ['All-Clear Passed (PASS)', st.passed],
+        ['Promoted with Backlogs (PROMOTED)', st.promoted],
+        ['Detained', st.detained],
+        ['Overall Pass % (Registered)', Number(st.passPctReg.toFixed(2))],
+        ['Overall Pass % (Appeared)', Number(st.passPctApp.toFixed(2))],
+        ['All-Clear Mean SGPA', Number(st.meanSgpa.toFixed(2))],
+        ['All-Clear Median SGPA', Number(st.medianSgpa.toFixed(2))],
+        [],
+        ['SUBJECT-WISE FACULTY PERFORMANCE'],
+        ['Code', 'Course Title', 'Credits', 'Teaching Group', 'Faculty Name', 'Registered', 'Appeared', 'Passed', 'Failed', 'Absent', 'Pass % (Reg)', 'Pass % (App)', 'O', 'A+', 'A', 'B+', 'B', 'C', 'D']
+      ];
+      subRows.forEach(r => {
+        s1.push([
+          r.code, r.title, r.credits, r.group, r.faculty,
+          r.regd, r.app, r.passed, r.failed, r.absent,
+          Number(r.passPctReg.toFixed(2)), Number(r.passPctApp.toFixed(2)),
+          r.counts.O, r.counts['A+'], r.counts.A, r.counts['B+'], r.counts.B, r.counts.C, r.counts.D
+        ]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), 'HOD & IQAC Summary');
+
+      // Sheet 2 & 3: Regular & Revaluation Student Matrices
+      ['regular', 'reval'].forEach(stg => {
+        const hdr = ['S.No', 'HT Number', 'Name of the Student', 'Gender', 'Home Section', 'Second Language', 'Specialization Track', 'Teaching Group', ...schema.subjects.map(s => `${s.code} (${s.credits} Cr)`), 'Prescribed Cr', 'Earned Cr', 'Credit Points', 'Result Status', 'SGPA / Remark', 'Backlogs'];
+        const aoa = [hdr];
+        students.forEach((stu, i) => {
+          const ev = evaluateStudentRecord(stu, stg);
+          aoa.push([
+            i + 1, stu.ht, stu.name, stu.gender, stu.section, stu.lang, stu.track, stu.group,
+            ...schema.subjects.map(s => stu.status === 'LEFT' ? 'LEFT' : (ev.grades[s.id] || '')),
+            ev.prescribedCr, ev.earnedCr, ev.creditPts, ev.status, ev.sgpaText, ev.backlogTotal
+          ]);
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), stg === 'regular' ? 'Regular Results' : 'Post-Revaluation');
+      });
+
+      XLSX.writeFile(wb, `StMarys_BBA_${state.regulation}_Sem${state.semester}_Analytics.xlsx`);
+      notify('Exported multi-sheet Excel report (.xlsx)!', 'success');
+    }
+
+    function downloadOfficialPdfReport() {
+      document.getElementById('menuExport').classList.add('hidden');
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        notify('PDF library still loading — please retry in a second.', 'warning');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+
+      const students = getFilteredStudents();
+      const regStats = computeCohortStats(students, 'regular');
+      const revStats = computeCohortStats(students, 'reval');
+      const curStats = state.stage === 'regular' ? regStats : revStats;
+      const subRows = computeSubjectAnalytics(state.stage);
+      const scopeLabel = document.getElementById('scopeFilterSelect').selectedOptions[0]?.text || 'All Sections Combined (A + B + C)';
+      const stageLabel = state.stage === 'regular' ? 'REGULAR EXAMINATION' : 'POST-REVALUATION';
+
+      // Brand Header Banner
+      doc.setFillColor(27, 78, 155); // #1B4E9B Royal Blue
+      doc.rect(10, 10, pageW - 20, 18, 'F');
+      doc.setFillColor(158, 194, 44); // #9EC22C Leaf Olive Lime accent bar
+      doc.rect(10, 28, pageW - 20, 2, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text("ST. MARY'S COLLEGE, YOUSUFGUDA, HYDERABAD", 14, 17.5);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Department of Business Management (BBA — Osmania University CBCS) • Result Analysis & IQAC Report', 14, 23.5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.text(`${state.regulation} | SEM ${state.semester} | ${stageLabel}`, pageW - 14, 17.5, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Scope: ${scopeLabel}`, pageW - 14, 23.5, { align: 'right' });
+
+      // KPI Strip
+      const rvLift = revStats.passPctReg - regStats.passPctReg;
+      doc.autoTable({
+        startY: 33,
+        margin: { left: 10, right: 10 },
+        head: [['Nominal Roll', 'Left (Excl.)', 'Registered (OU)', 'Appeared', 'All-Clear PASS', 'PROMOTED', 'Regular Pass %', 'Post-RV Pass %', 'RV Lift', 'Mean SGPA']],
+        body: [[
+          curStats.nominal,
+          curStats.left,
+          curStats.registered,
+          curStats.appeared,
+          curStats.passed,
+          curStats.promoted,
+          `${regStats.passPctReg.toFixed(1)}%`,
+          `${revStats.passPctReg.toFixed(1)}%`,
+          `${rvLift >= 0 ? '+' : ''}${rvLift.toFixed(1)} pp`,
+          curStats.meanSgpa ? curStats.meanSgpa.toFixed(2) : '—'
+        ]],
+        styles: { fontSize: 8, halign: 'center', cellPadding: 2.2 },
+        headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+        bodyStyles: { fontStyle: 'bold', textColor: [27, 78, 155] }
+      });
+
+      // Table 1: Subject-Wise Faculty Performance
+      doc.setTextColor(27, 78, 155);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text(`1. Subject-Wise Faculty Performance & Grade Distribution (${stageLabel})`, 10, doc.lastAutoTable.finalY + 7);
+
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 9,
+        margin: { left: 10, right: 10 },
+        head: [['Code', 'Course Title', 'Cr', 'Group', 'Faculty', 'Reg', 'App', 'Pass', 'Fail', 'AB', 'Pass%(Reg)', 'Pass%(App)', 'O', 'A+', 'A', 'B+', 'B', 'C', 'D']],
+        body: subRows.map(r => [
+          r.code,
+          r.title.slice(0, 34),
+          r.credits,
+          r.group,
+          r.faculty,
+          r.regd,
+          r.app,
+          r.passed,
+          r.failed,
+          r.absent,
+          `${r.passPctReg.toFixed(1)}%`,
+          `${r.passPctApp.toFixed(1)}%`,
+          r.counts.O, r.counts['A+'], r.counts.A, r.counts['B+'], r.counts.B, r.counts.C, r.counts.D
+        ]),
+        styles: { fontSize: 7.2, cellPadding: 1.8, halign: 'center' },
+        columnStyles: { 1: { halign: 'left' }, 3: { halign: 'left' }, 4: { halign: 'left' } },
+        headStyles: { fillColor: [27, 78, 155], textColor: [255, 255, 255], fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      // Table 2: Cross-Section & Gender Equity Audit
+      let nextY = doc.lastAutoTable.finalY + 7;
+      if (nextY > pageH - 55) { doc.addPage(); nextY = 14; }
+      doc.setTextColor(27, 78, 155);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('2. Cross-Section (A / B / C) & Gender Equity Summary (IQAC / NAAC)', 10, nextY);
+
+      const slices = [
+        { label: `Section A (${MENTORS_BY_SECTION.A})`, list: state.students.filter(s => s.section === 'A') },
+        { label: `Section B (${MENTORS_BY_SECTION.B})`, list: state.students.filter(s => s.section === 'B') },
+        { label: `Section C (${MENTORS_BY_SECTION.C})`, list: state.students.filter(s => s.section === 'C') },
+        { label: 'Female Students (Scoped)', list: students.filter(s => s.gender === 'F') },
+        { label: 'Male Students (Scoped)', list: students.filter(s => s.gender === 'M') }
+      ];
+
+      doc.autoTable({
+        startY: nextY + 2,
+        margin: { left: 10, right: 10 },
+        head: [['Cohort Slice', 'Registered', 'Appeared', 'All-Clear Pass', 'Promoted', 'Pass % (Registered)', 'Pass % (Appeared)', 'Mean SGPA']],
+        body: slices.map(sl => {
+          const m = computeCohortStats(sl.list, state.stage);
+          return [
+            sl.label, m.registered, m.appeared, m.passed, m.promoted,
+            `${m.passPctReg.toFixed(1)}%`, `${m.passPctApp.toFixed(1)}%`,
+            m.meanSgpa ? m.meanSgpa.toFixed(2) : '—'
+          ];
+        }),
+        styles: { fontSize: 7.5, cellPadding: 2, halign: 'center' },
+        columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+        headStyles: { fillColor: [126, 163, 30], textColor: [255, 255, 255], fontStyle: 'bold' }
+      });
+
+      // 4-Column Departmental Sign-off Block
+      let sigY = doc.lastAutoTable.finalY + 18;
+      if (sigY > pageH - 16) { doc.addPage(); sigY = 26; }
+      doc.setDrawColor(100, 116, 139);
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      const cols = ['Class Mentor', 'Head of Department', 'Controller of Examinations', 'IQAC Coordinator'];
+      const colW = (pageW - 20) / 4;
+      cols.forEach((c, idx) => {
+        const x1 = 14 + idx * colW;
+        const x2 = x1 + colW - 12;
+        doc.line(x1, sigY, x2, sigY);
+        doc.text(c, (x1 + x2) / 2, sigY + 4.5, { align: 'center' });
+      });
+
+      const fileName = `StMarys_BBA_${state.regulation}_Sem${state.semester}_${state.stage.toUpperCase()}.pdf`;
+      doc.save(fileName);
+      notify(`Downloaded ${fileName}`, 'success');
+    }
+
+    function triggerCleanPrint() {
+      document.getElementById('menuExport').classList.add('hidden');
+      if (state.activeTab !== 'studio') switchTab('studio');
+      setTimeout(() => {
+        try {
+          window.print();
+        } catch (e) {
+          notify('Browser print blocked in preview; use "Download Official PDF Report (.pdf)" instead.', 'warning');
+        }
+      }, 180);
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      syncHeaderControls();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
