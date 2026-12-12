@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>St. Mary's College — BBA CBCS Result Analysis &amp; IQAC Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --primary: #1B4E9B;
+      --primary-dark: #133973;
+      --primary-light: #EEF4FC;
+      --accent: #9EC22C;
+      --accent-dark: #789818;
+      --accent-light: #F4F9E4;
+      --bg: #F4F6FA;
+      --surface: #FFFFFF;
+      --border: #DCE3EE;
+      --text: #0F172A;
+      --muted: #475569;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --warn: #D97706;
+      --warn-bg: #FEF3C7;
+      --pass-bg: #DCFCE7;
+      --pass-fg: #166534;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    /* TWO-TIER INSTITUTIONAL HEADER */
+    .brand-bar {
+      background: var(--surface);
+      border-bottom: 3px solid var(--accent);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .crest-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .brand-titles h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+    .brand-titles p {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--primary-light);
+      color: var(--primary);
+      transition: all 0.15s ease;
+    }
+    .role-pill.unlocked {
+      background: var(--accent-light);
+      border-color: var(--accent-dark);
+      color: #365314;
+    }
+    .role-pill:hover { filter: brightness(0.97); }
+
+    /* TIER 2: NAV & FILTER BAR */
+    .control-bar {
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 6px rgba(19, 57, 115, 0.18);
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      background: rgba(255,255,255,0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-tab:hover { background: rgba(255,255,255,0.22); }
+    .nav-tab.active {
+      background: #FFFFFF;
+      color: var(--primary);
+      border-color: #FFFFFF;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-select {
+      background: #FFFFFF;
+      color: var(--text);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stage-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.28);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .stage-btn {
+      border: none;
+      background: transparent;
+      color: #E2E8F0;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stage-btn.active-reg {
+      background: #FFFFFF;
+      color: var(--primary);
+    }
+    .stage-btn.active-rev {
+      background: var(--accent);
+      color: #1A2E05;
+    }
+
+    /* ACTIVE STAGE STATUS STRIP */
+    .status-strip {
+      background: var(--primary-light);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--primary-dark);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .status-strip.reval-mode {
+      background: var(--accent-light);
+      color: #365314;
+    }
+
+    /* MAIN CONTAINER */
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-card.accent { border-top-color: var(--accent-dark); }
+    .kpi-card.warn { border-top-color: var(--warn); }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-blue { background: var(--primary-light); color: var(--primary); }
+    .pill-green { background: var(--pass-bg); color: var(--pass-fg); }
+    .pill-red { background: var(--danger-bg); color: var(--danger); }
+    .pill-amber { background: var(--warn-bg); color: var(--warn); }
+
+    /* STUDIO CARDS & CHARTS */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1050px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* TABLES */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background: #F1F5F9;
+      color: var(--primary-dark);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover td { background: #F8FAFC; }
+    .num { text-align: center; }
+
+    /* BUTTONS & INPUTS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #F8FAFC; }
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent {
+      background: var(--accent);
+      color: #1A2E05;
+      border-color: var(--accent-dark);
+    }
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #FCA5A5;
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    input[type="text"], select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #FFFFFF;
+      color: var(--text);
+    }
+    .grade-select {
+      padding: 4px 6px;
+      font-weight: 700;
+      border-radius: 6px;
+      font-size: 12.5px;
+      min-width: 66px;
+    }
+    .grade-F { background: var(--danger-bg); color: var(--danger); border-color: #FCA5A5; }
+    .grade-AB { background: var(--warn-bg); color: var(--warn); border-color: #FCD34D; }
+    .grade-LEFT { background: #E2E8F0; color: #475569; }
+    .grade-PASS { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+    .rv-diff {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    /* EXPORT & SYNC GRID */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .hub-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #FAFBFD;
+    }
+    .hub-box h4 {
+      font-size: 14px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .hub-box p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.25);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #FFFFFF;
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.25);
+    }
+
+    /* PRINT STYLES */
+    @media print {
+      .control-bar, .no-print, .seg-group { display: none !important; }
+      body { background: #FFFFFF; }
+      .container { padding: 0; max-width: 100%; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TIER 1: INSTITUTIONAL HEADER -->
+  <header class="brand-bar">
+    <div class="brand-identity">
+      <div class="crest-badge" aria-label="St. Mary's College Emblem">
+        <svg width="34" height="36" viewBox="0 0 68 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 6H32V46C32 57 20 64 6 67V6Z" fill="#9EC22C"/>
+          <path d="M36 6H62V67C48 64 36 57 36 46V6Z" fill="#1B4E9B"/>
+          <path d="M19 22V44M19 34L12 28M19 34L26 28M19 27L14 22M19 27L24 22" stroke="#1B4E9B" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M49 22V44M49 34L42 28M49 34L56 28M49 27L44 22M49 27L54 22" stroke="#9EC22C" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-titles">
+        <h1>St. Mary's College, Yousufguda, Hyderabad</h1>
+        <p>Department of Business Management &bull; BBA CBCS Result Analysis &amp; IQAC Analytics Portal</p>
+      </div>
+    </div>
+    <div>
+      <button id="roleBtn" class="role-pill" onclick="toggleRoleModal()">
+        <span id="roleIcon">&#128274;</span>
+        <span id="roleText">Faculty / Mentor View</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- TIER 2: WORKSPACE TABS & ACADEMIC CONTEXT FILTERS -->
+  <nav class="control-bar">
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">1. Visual Analytics Studio</button>
+      <button class="nav-tab" data-tab="entry" onclick="switchTab('entry')">2. Marks Entry &amp; OU Paste</button>
+      <button class="nav-tab" data-tab="hub" onclick="switchTab('hub')">3. Import, Merge &amp; Exports</button>
+    </div>
+
+    <div class="filter-group">
+      <select id="regSelect" class="filter-select" onchange="onRegOrSemChange()" title="Regulation & Batch">
+        <option value="R25">2025–28 (R25 &bull; 132 Cr)</option>
+        <option value="R26">2026–29+ (R26 &bull; 132 Cr)</option>
+      </select>
+      <select id="semSelect" class="filter-select" onchange="onRegOrSemChange()" title="Semester">
+        <option value="1">Sem I (Year 1)</option>
+        <option value="2" selected>Sem II (Year 1)</option>
+        <option value="3">Sem III (Year 2)</option>
+        <option value="4">Sem IV (Year 2)</option>
+        <option value="5">Sem V (Year 3)</option>
+        <option value="6">Sem VI (Year 3)</option>
+      </select>
+      <select id="scopeSelect" class="filter-select" onchange="onScopeChange()" title="Section or Teaching Group"></select>
+      <div class="stage-toggle" role="group" aria-label="Result Stage">
+        <button id="btnRegStage" class="stage-btn active-reg" onclick="setStage('regular')">Regular</button>
+        <button id="btnRevStage" class="stage-btn" onclick="setStage('reval')">Post-Revaluation</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ACTIVE CONTEXT BANNER -->
+  <div id="statusStrip" class="status-strip">
+    <div><strong id="stageBannerTitle">ACTIVE VIEW: REGULAR SEMESTER RESULTS</strong> &bull; <span id="scopeBannerText">Scope: All Sections Combined (A + B + C)</span></div>
+    <div id="filterBadgeArea">Showing complete cohort metrics</div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="container">
+
+    <!-- TAB 1: VISUAL ANALYTICS STUDIO -->
+    <section id="tab-dashboard" class="tab-pane active">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="studio-grid">
+        <!-- LEFT CHART: SUBJECT & TEACHING-GROUP BENCHMARK -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Subject &amp; Teaching-Group Studio</div>
+              <div class="card-subtitle">Ranked Pass % vs. 75% Departmental Target (Click bar to inspect subject)</div>
+            </div>
+            <div class="seg-group">
+              <button id="subModeBench" class="seg-btn active" onclick="setSubChartMode('benchmark')">Ranked Benchmark</button>
+              <button id="subModeDelta" class="seg-btn" onclick="setSubChartMode('delta')">RV Lift Delta (+pp)</button>
+            </div>
+          </div>
+          <div id="subChartWrap" style="position:relative; height:320px;">
+            <canvas id="subjectChart"></canvas>
+          </div>
+        </div>
+
+        <!-- RIGHT CHART: BACKLOG RISK & OUTCOME STUDIO -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Backlog-Risk &amp; Outcome Studio</div>
+              <div class="card-subtitle">Student backlog concentration &amp; SGPA distribution (Click bar to filter)</div>
+            </div>
+            <div class="seg-group">
+              <button id="riskModeBacklog" class="seg-btn active" onclick="setRiskChartMode('backlog')">Backlog Load</button>
+              <button id="riskModeSgpa" class="seg-btn" onclick="setRiskChartMode('sgpa')">SGPA Bands</button>
+              <button id="riskModeSec" class="seg-btn" onclick="setRiskChartMode('section')">Sec A/B/C</button>
+            </div>
+          </div>
+          <div style="position:relative; height:320px;">
+            <canvas id="riskChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBJECT-WISE FACULTY PERFORMANCE TABLE -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">1. Subject-Wise Faculty Accountability &amp; Grade Matrix</div>
+            <div class="card-subtitle">Registered excludes LEFT; Appeared excludes AB. Pass % shown on both Registered (OU Gazette) and Appeared.</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="facultyTable"></table>
+        </div>
+      </div>
+
+      <!-- IQAC / NAAC AUDIT TABLES (CROSS-SECTION, GENDER, REVALUATION IMPACT) -->
+      <div class="studio-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">2. Pre- vs. Post-Revaluation Impact Audit</div>
+              <div class="card-subtitle">Cohort shift &amp; student-level transition counts</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="revalAuditTable"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">3. Cross-Section &amp; Gender Equity Audit (IQAC / NAAC)</div>
+              <div class="card-subtitle">Comparative pass rate and mean SGPA by section and gender</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="iqacAuditTable"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIONABLE STUDENT LISTS (TOPPERS / BACKLOGS / ABSENTEES) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">4. Actionable Student Audit Lists (Toppers, Backlogs &amp; Absentees)</div>
+            <div class="card-subtitle">Filtered automatically by your active Scope and Regular / Post-Revaluation stage</div>
+          </div>
+          <div class="seg-group">
+            <button id="listAll" class="seg-btn active" onclick="setAuditListFilter('all')">All Active</button>
+            <button id="listTop" class="seg-btn" onclick="setAuditListFilter('toppers')">Toppers (&ge;8.5 SGPA)</button>
+            <button id="listFail" class="seg-btn" onclick="setAuditListFilter('backlogs')">Promoted / Backlogs</button>
+            <button id="listAb" class="seg-btn" onclick="setAuditListFilter('absent')">Absentees (AB)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="studentAuditTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MARKS ENTRY & OU PORTAL PASTE -->
+    <section id="tab-entry" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">OU Results Portal Quick-Paste Parser</div>
+            <div class="card-subtitle">Copy the result block from <code>osmania.ac.in</code> and paste below to auto-fill grades by 12-digit Hall Ticket Number</div>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:12px; align-items:start;">
+          <textarea id="ouPasteBox" rows="4" placeholder="Paste copied text from OU Results page here (must include 12-digit Hall Ticket No., Subject Codes/Titles, and Grades like A+, O, F, AB)..."></textarea>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="btn btn-primary" onclick="parseOuPortalText()">Parse &amp; Apply Grades</button>
+            <button class="btn" onclick="document.getElementById('ouPasteBox').value=''">Clear Box</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Student Grade Sheet &amp; Live OU SGPA Calculator</div>
+            <div class="card-subtitle">Editing grades in <strong id="entryStageLabel">Regular</strong> stage. Numeric SGPA prints only when all registered papers are cleared.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="rosterSearch" placeholder="Search HT No. or Name..." oninput="renderEntryTable()" />
+            <button id="btnAddStudent" class="btn btn-accent admin-only" onclick="openAddStudentModal()">+ Add Student (Admin)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="entryTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: UNIFIED IMPORT, MERGE & EXPORTS -->
+    <section id="tab-hub" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Departmental Reports, Section Merge &amp; Governance Hub</div>
+            <div class="card-subtitle">All Excel/PDF report exports, section JSON imports, and Coordinator curriculum controls in one place</div>
+          </div>
+        </div>
+
+        <div class="hub-grid">
+          <!-- CARD A: OFFICIAL EXPORTS -->
+          <div class="hub-box">
+            <h4>1. Official HOD, Exam Branch &amp; IQAC Exports</h4>
+            <p>Generate standardized reports for the currently selected Regulation, Semester, Scope, and Stage.</p>
+            <div class="btn-stack">
+              <button class="btn btn-primary" onclick="exportExcelWorkbook()">&#128202; Download Multi-Sheet Excel (.xlsx)</button>
+              <button class="btn btn-accent" onclick="exportPdfReport()">&#128196; Download Official PDF Report (.pdf)</button>
+              <button class="btn" onclick="window.print()">&#128424; Print Clean Summary Sheet</button>
+            </div>
+          </div>
+
+          <!-- CARD B: SECTION SYNC & MERGE -->
+          <div class="hub-box">
+            <h4>2. Section Backup &amp; Exam Branch Merge (A + B + C)</h4>
+            <p>Mentors export their section JSON after entering grades; Exam Branch merges Section A, B, and C files into one view.</p>
+            <div class="btn-stack">
+              <button class="btn" onclick="exportJsonBackup()">&#11015; Export Current Data as JSON Backup</button>
+              <label class="btn" style="justify-content:center;">
+                &#11014; Import / Merge Section JSON File(s)
+                <input type="file" accept=".json" multiple style="display:none;" onchange="importAndMergeJson(event)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- CARD C: ADMIN / COORDINATOR CONTROLS -->
+          <div class="hub-box">
+            <h4>3. Coordinator / Admin Governance Controls</h4>
+            <p>Protected controls for subject/faculty assignment, sample dataset reset, and wiping browser storage.</p>
+            <div class="btn-stack">
+              <button class="btn admin-only" onclick="openCourseConfigModal()">&#9881; Edit Subject Codes, Credits &amp; Faculty</button>
+              <button class="btn admin-only" onclick="resetToSampleData()">&#8635; Load St. Mary's Demo Cohort Data</button>
+              <button class="btn btn-danger admin-only" onclick="clearAllData()">&#128465; Clear All Student Records</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- COORDINATOR PIN MODAL -->
+  <div id="roleModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="color:var(--primary); margin-bottom:8px;">Coordinator / Admin Access</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+        Unlock administrative privileges to add/remove students, edit subject credits &amp; faculty mappings, or reset datasets. (Default PIN: <strong>2026</strong>)
+      </p>
+      <input type="password" id="pinInput" placeholder="Enter Coordinator PIN" style="width:100%; margin-bottom:14px;" onkeydown="if(event.key==='Enter') verifyPin()" />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeRoleModal()">Cancel</button>
+        <button id="btnLockAction" class="btn btn-danger" style="display:none;" onclick="lockAdmin()">Lock to Faculty View</button>
+        <button class="btn btn-primary" onclick="verifyPin()">Unlock Admin Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD STUDENT MODAL -->
+  <div id="addStudentModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="color:var(--primary); margin-bottom:10px;">Add Student to Nominal Roll</h3>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+        <input type="text" id="newHt" placeholder="12-Digit HT Number (e.g., 120925684099)" />
+        <input type="text" id="newName" placeholder="Full Name of Student" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <select id="newGender"><option value="F">Female (F)</option><option value="M">Male (M)</option></select>
+          <select id="newSection"><option value="A">Section A</option><option value="B">Section B</option><option value="C">Section C</option></select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <select id="newLang">
+            <option value="SANSKRIT">Sanskrit</option>
+            <option value="FRENCH">French</option>
+            <option value="HINDI">Hindi</option>
+            <option value="ARABIC">Arabic</option>
+            <option value="TELUGU">Telugu</option>
+            <option value="URDU">Urdu</option>
+          </select>
+          <select id="newTrack">
+            <option value="BA">Track: Business Analytics</option>
+            <option value="FIN">Track: Finance</option>
+            <option value="MKT">Track: Marketing</option>
+            <option value="HR">Track: Human Resources</option>
+          </select>
+        </div>
+        <input type="text" id="newGroup" placeholder="Teaching Group (e.g., 5B+5C or 5A)" value="5B+5C" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="document.getElementById('addStudentModal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewStudent()">Add Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COURSE CONFIG MODAL -->
+  <div id="courseConfigModal" class="modal-backdrop">
+    <div class="modal" style="max-width:680px;">
+      <h3 style="color:var(--primary); margin-bottom:6px;">Configure Subjects, Credits &amp; Faculty Owners</h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Customize paper titles, credit weights, and faculty assignments for the active Regulation &amp; Semester.</p>
+      <div id="courseConfigList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="document.getElementById('courseConfigModal').classList.remove('open')">Close</button>
+        <button class="btn btn-primary" onclick="saveCourseConfig()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+const GRADE_POINTS = { 'O': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 'C': 5, 'D': 4, 'F': 0, 'AB': 0 };
+const PASS_GRADES = new Set(['O', 'A+', 'A', 'B+', 'B', 'C', 'D']);
+const ALL_GRADES = ['', 'O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F', 'AB', 'LEFT'];
+const ADMIN_PIN = '2026';
+
+const DEFAULT_CURRICULUM = {
+  R25: {
+    1: [
+      { code: 'MJR101', title: 'Principles & Practices of Management', credits: 5, type: 'core', faculty: { A: 'Dr. Priya Nair', B: 'Ms. Pavitrambika', C: 'Dr. Debanjalee' } },
+      { code: 'MJR102', title: 'Basics of Business Economics', credits: 5, type: 'core', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Shikha', C: 'Dr. Sirisha' } },
+      { code: 'MJR103', title: 'Fundamentals of Marketing', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Ms. Yamini', C: 'Dr. Chris' } },
+      { code: 'ENG101', title: 'English - I', credits: 5, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS101', title: 'Second Language - I', credits: 5, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    2: [
+      { code: 'MJR201', title: 'Financial Accounting', credits: 5, type: 'core', faculty: { A: 'Ms. Phebe Priyadarshini', B: 'Dr. Debanjalee', C: 'Dr. Sirisha' } },
+      { code: 'MJR202', title: 'Business Statistics', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Dr. Arjun Sunkara' } },
+      { code: 'MJR203', title: 'Organizational Behaviour', credits: 5, type: 'core', faculty: { A: 'Ms. M. Pavitrambika', B: 'Ms. Priya Nair', C: 'Ms. Priya Nair' } },
+      { code: 'ENG201', title: 'English - II', credits: 5, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS201', title: 'Second Language - II', credits: 5, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    3: [
+      { code: 'MJR301', title: 'Fundamentals of HRM', credits: 5, type: 'core', faculty: { A: 'Ms. Priya Nair', B: 'Ms. Pavitrambika', C: 'Dr. Arjun Sunkara' } },
+      { code: 'MJR302', title: 'Fundamentals of Financial Management', credits: 5, type: 'core', faculty: { A: 'Dr. Sirisha', B: 'Dr. Debanjalee', C: 'Ms. Phebe' } },
+      { code: 'MJR303', title: 'Business Law and Ethics', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Mr. Roy' } },
+      { code: 'ENG301', title: 'English - III', credits: 5, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS301', title: 'Second Language - III', credits: 5, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    4: [
+      { code: 'MJR401', title: 'Operations Management', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Mr. Roy' } },
+      { code: 'MJR402', title: 'Operations Research', credits: 5, type: 'core', faculty: { A: 'Dr. Debanjalee', B: 'Dr. Arjun Sunkara', C: 'Dr. Shikha' } },
+      { code: 'MJR403', title: 'Excel for Business Decision Making', credits: 5, type: 'core', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Arjun Sunkara', C: 'Dr. Debanjalee' } },
+      { code: 'ENG401', title: 'English - IV', credits: 5, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS401', title: 'Second Language - IV', credits: 5, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    5: [
+      { code: 'MJR501', title: 'Business Research Methods', credits: 5, type: 'core', faculty: { A: 'Dr. Debanjalee', B: 'Dr. Arjun Sunkara', C: 'Dr. Arjun Sunkara' } },
+      { code: 'SPEC501', title: 'Specialization Paper I (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Specialization Faculty' } },
+      { code: 'SPEC502', title: 'Specialization Paper II (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Specialization Faculty' } },
+      { code: 'MDC501', title: 'Multi-Disciplinary Course (MDC)', credits: 4, type: 'core', faculty: { Combined: 'Inter-Dept Faculty' } },
+      { code: 'SEC501', title: 'SEC-1 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Ms. Vigneshwari / Faculty' } },
+      { code: 'VAC501', title: 'VAC-1 (Placeholder — Configurable)', credits: 3, type: 'core', faculty: { Combined: 'Dept. Faculty' } }
+    ],
+    6: [
+      { code: 'MJR601', title: 'Strategic Management', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Ms. Priya Nair', C: 'Dr. Shikha' } },
+      { code: 'SPEC601', title: 'Specialization Paper III (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Specialization Faculty' } },
+      { code: 'SPEC602', title: 'Specialization Paper IV (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Specialization Faculty' } },
+      { code: 'SEC601', title: 'SEC-2 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } },
+      { code: 'PRJ601', title: 'Internship / Final Project & Viva', credits: 4, type: 'core', faculty: { Combined: 'Project Guides' } }
+    ]
+  },
+  R26: {
+    1: [
+      { code: 'MJR101', title: 'Principles & Practices of Management', credits: 5, type: 'core', faculty: { A: 'Dr. Priya Nair', B: 'Ms. Pavitrambika', C: 'Dr. Debanjalee' } },
+      { code: 'MJR102', title: 'Basics of Business Economics', credits: 5, type: 'core', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Shikha', C: 'Dr. Sirisha' } },
+      { code: 'MJR103', title: 'Fundamentals of Marketing', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Ms. Yamini', C: 'Dr. Chris' } },
+      { code: 'AEC101', title: 'English - I (AEC)', credits: 4, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS101', title: 'Second Language - I (SLS)', credits: 4, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    2: [
+      { code: 'MJR201', title: 'Financial Accounting', credits: 5, type: 'core', faculty: { A: 'Ms. Phebe Priyadarshini', B: 'Dr. Debanjalee', C: 'Dr. Sirisha' } },
+      { code: 'MJR202', title: 'Business Statistics', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Dr. Arjun Sunkara' } },
+      { code: 'MJR203', title: 'Organizational Behaviour', credits: 5, type: 'core', faculty: { A: 'Ms. M. Pavitrambika', B: 'Ms. Priya Nair', C: 'Ms. Priya Nair' } },
+      { code: 'AEC201', title: 'English - II (AEC)', credits: 4, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS201', title: 'Second Language - II (SLS)', credits: 4, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    3: [
+      { code: 'MJR301', title: 'Fundamentals of HRM', credits: 5, type: 'core', faculty: { A: 'Ms. Priya Nair', B: 'Ms. Pavitrambika', C: 'Dr. Arjun Sunkara' } },
+      { code: 'MJR302', title: 'Operations Management', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Mr. Roy' } },
+      { code: 'MJR303', title: 'Business Law and Ethics', credits: 5, type: 'core', faculty: { A: 'Mr. Roy', B: 'Dr. Shikha', C: 'Mr. Roy' } },
+      { code: 'AEC301', title: 'English - III (AEC)', credits: 4, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS301', title: 'Second Language - III (SLS)', credits: 4, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    4: [
+      { code: 'MJR401', title: 'Fundamentals of Financial Management', credits: 5, type: 'core', faculty: { A: 'Dr. Sirisha', B: 'Dr. Debanjalee', C: 'Ms. Phebe' } },
+      { code: 'MJR402', title: 'Operations Research', credits: 5, type: 'core', faculty: { A: 'Dr. Debanjalee', B: 'Dr. Arjun Sunkara', C: 'Dr. Shikha' } },
+      { code: 'MJR403', title: 'Business Intelligence (Power BI Lab)', credits: 5, type: 'core', faculty: { A: 'Dr. Arjun Sunkara', B: 'Dr. Arjun Sunkara', C: 'Dr. Debanjalee' } },
+      { code: 'AEC401', title: 'English - IV (AEC)', credits: 4, type: 'core', faculty: { A: 'Dr. Chris', B: 'Dr. Sangeetha', C: 'Dr. Sangeetha' } },
+      { code: 'SLS401', title: 'Second Language - IV (SLS)', credits: 4, type: 'lang', faculty: { Combined: 'Language Dept. Faculty' } }
+    ],
+    5: [
+      { code: 'SPEC501', title: 'Major Elective I (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Elective Faculty' } },
+      { code: 'SPEC502', title: 'Major Elective II (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Elective Faculty' } },
+      { code: 'MDC501', title: 'Multi-Disciplinary Course (MDC)', credits: 4, type: 'core', faculty: { Combined: 'Inter-Dept Faculty' } },
+      { code: 'SEC501', title: 'SEC-1 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } },
+      { code: 'SEC502', title: 'SEC-2 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } },
+      { code: 'VAC501', title: 'VAC-1 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } }
+    ],
+    6: [
+      { code: 'SPEC601', title: 'Major Elective III (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Elective Faculty' } },
+      { code: 'SPEC602', title: 'Major Elective IV (BA / Fin / Mkt / HR)', credits: 5, type: 'spec', faculty: { '5A': 'Dr. Debanjalee', '5B+5C': 'Dr. Arjun Sunkara', Combined: 'Elective Faculty' } },
+      { code: 'SEC603', title: 'SEC-3 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } },
+      { code: 'SEC604', title: 'SEC-4 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } },
+      { code: 'VAC602', title: 'VAC-2 (Placeholder — Configurable)', credits: 2, type: 'core', faculty: { Combined: 'Dept. Faculty' } },
+      { code: 'PRJ601', title: 'Internship / Dissertation & Viva', credits: 4, type: 'core', faculty: { Combined: 'Project Guides' } }
+    ]
+  }
+};
+
+const SAMPLE_STUDENTS = [
+  // Section A
+  { ht: '120925684003', name: 'AKSHITA THAMMISETTY', gender: 'F', section: 'A', lang: 'HINDI', track: 'BA', group: '5A', reg: { MJR201: 'A', MJR202: 'F', MJR203: 'B', ENG201: 'A', SLS201: 'F' }, rev: { MJR201: 'A', MJR202: 'C', MJR203: 'B', ENG201: 'A', SLS201: 'D' } },
+  { ht: '120925684010', name: 'ARKA NAREN KUMAR SHARMAN', gender: 'M', section: 'A', lang: 'FRENCH', track: 'FIN', group: '5A', reg: { MJR201: 'C', MJR202: 'B', MJR203: 'C', ENG201: 'C', SLS201: 'F' }, rev: { MJR201: 'C', MJR202: 'B', MJR203: 'C', ENG201: 'C', SLS201: 'F' } },
+  { ht: '120925684015', name: 'AYUSH KUMAR GIRI', gender: 'M', section: 'A', lang: 'FRENCH', track: 'MKT', group: '5A', reg: { MJR201: 'AB', MJR202: 'AB', MJR203: 'B+', ENG201: 'B+', SLS201: 'B' }, rev: { MJR201: 'AB', MJR202: 'AB', MJR203: 'B+', ENG201: 'B+', SLS201: 'B' } },
+  { ht: '120925684017', name: 'BHAGYASHREE C D', gender: 'F', section: 'A', lang: 'HINDI', track: 'BA', group: '5A', reg: { MJR201: 'A', MJR202: 'O', MJR203: 'A', ENG201: 'A', SLS201: 'O' }, rev: { MJR201: 'A', MJR202: 'O', MJR203: 'A', ENG201: 'A', SLS201: 'O' } },
+  { ht: '120925684022', name: 'BRAHMI ARYAN IYER', gender: 'M', section: 'A', lang: 'FRENCH', track: 'FIN', group: '5A', reg: { MJR201: 'B+', MJR202: 'A', MJR203: 'A+', ENG201: 'A+', SLS201: 'D' }, rev: { MJR201: 'B+', MJR202: 'A', MJR203: 'A+', ENG201: 'A+', SLS201: 'D' } },
+  { ht: '120925684030', name: 'CHINTALA CHANDANA PRIYA', gender: 'F', section: 'A', lang: 'FRENCH', track: 'BA', group: '5A', reg: { MJR201: 'A', MJR202: 'A+', MJR203: 'A+', ENG201: 'A+', SLS201: 'A' }, rev: { MJR201: 'A+', MJR202: 'A+', MJR203: 'A+', ENG201: 'A+', SLS201: 'A' } },
+  { ht: '120925684059', name: 'G YUVAN', gender: 'M', section: 'A', lang: 'SANSKRIT', track: 'MKT', group: '5A', reg: { MJR201: 'LEFT', MJR202: 'LEFT', MJR203: 'LEFT', ENG201: 'LEFT', SLS201: 'LEFT' }, rev: { MJR201: 'LEFT', MJR202: 'LEFT', MJR203: 'LEFT', ENG201: 'LEFT', SLS201: 'LEFT' } },
+  { ht: '120925684082', name: 'LASYA SRI CHALUVADI', gender: 'F', section: 'A', lang: 'SANSKRIT', track: 'BA', group: '5A', reg: { MJR201: 'A+', MJR202: 'O', MJR203: 'A+', ENG201: 'O', SLS201: 'O' }, rev: { MJR201: 'A+', MJR202: 'O', MJR203: 'A+', ENG201: 'O', SLS201: 'O' } },
+  { ht: '120925684151', name: 'SHAIK RUHI', gender: 'F', section: 'A', lang: 'SANSKRIT', track: 'BA', group: '5A', reg: { MJR201: 'A+', MJR202: 'O', MJR203: 'A', ENG201: 'O', SLS201: 'O' }, rev: { MJR201: 'A+', MJR202: 'O', MJR203: 'A', ENG201: 'O', SLS201: 'O' } },
+  { ht: '120925684172', name: 'ZAINA HASHMI', gender: 'F', section: 'A', lang: 'ARABIC', track: 'FIN', group: '5A', reg: { MJR201: 'A+', MJR202: 'A', MJR203: 'A', ENG201: 'O', SLS201: 'A+' }, rev: { MJR201: 'A+', MJR202: 'A', MJR203: 'A', ENG201: 'O', SLS201: 'A+' } },
+
+  // Section B
+  { ht: '120925684001', name: 'AEKKALDEV SRINIVAS YADAV', gender: 'M', section: 'B', lang: 'SANSKRIT', track: 'BA', group: '5B+5C', reg: { MJR201: 'F', MJR202: 'B', MJR203: 'B', ENG201: 'B+', SLS201: 'B+' }, rev: { MJR201: 'C', MJR202: 'B', MJR203: 'B', ENG201: 'B+', SLS201: 'B+' } },
+  { ht: '120925684005', name: 'ALEKYA NAGABRUNDA P', gender: 'F', section: 'B', lang: 'FRENCH', track: 'BA', group: '5B+5C', reg: { MJR201: 'A', MJR202: 'A', MJR203: 'A+', ENG201: 'A', SLS201: 'A+' }, rev: { MJR201: 'A+', MJR202: 'A+', MJR203: 'A+', ENG201: 'A+', SLS201: 'A+' } },
+  { ht: '120925684006', name: 'ALWALA SOWMYA REDDY', gender: 'F', section: 'B', lang: 'SANSKRIT', track: 'FIN', group: '5B+5C', reg: { MJR201: 'A+', MJR202: 'A', MJR203: 'A+', ENG201: 'A', SLS201: 'O' }, rev: { MJR201: 'A+', MJR202: 'A', MJR203: 'A+', ENG201: 'A', SLS201: 'O' } },
+  { ht: '120925684011', name: 'ARNAV KARANJAVKAR', gender: 'M', section: 'B', lang: 'HINDI', track: 'MKT', group: '5B+5C', reg: { MJR201: 'F', MJR202: 'B', MJR203: 'A', ENG201: 'B+', SLS201: 'A' }, rev: { MJR201: 'B', MJR202: 'B', MJR203: 'A', ENG201: 'B+', SLS201: 'A' } },
+  { ht: '120925684049', name: 'DUMMU SUSHANTH', gender: 'M', section: 'B', lang: 'SANSKRIT', track: 'BA', group: '5B+5C', reg: { MJR201: 'F', MJR202: 'B', MJR203: 'O', ENG201: 'B+', SLS201: 'A+' }, rev: { MJR201: 'A', MJR202: 'B', MJR203: 'O', ENG201: 'B+', SLS201: 'A+' } },
+  { ht: '120925684050', name: 'DUMMU TEJU NANDANA', gender: 'F', section: 'B', lang: 'SANSKRIT', track: 'BA', group: '5B+5C', reg: { MJR201: 'A', MJR202: 'A+', MJR203: 'A+', ENG201: 'A+', SLS201: 'O' }, rev: { MJR201: 'A+', MJR202: 'A', MJR203: 'A+', ENG201: 'O', SLS201: 'O' } },
+  { ht: '120925684054', name: 'GADDI KARTHIK', gender: 'M', section: 'B', lang: 'HINDI', track: 'MKT', group: '5B+5C', reg: { MJR201: 'F', MJR202: 'F', MJR203: 'F', ENG201: 'F', SLS201: 'F' }, rev: { MJR201: 'F', MJR202: 'F', MJR203: 'F', ENG201: 'F', SLS201: 'F' } },
+  { ht: '120925684139', name: 'RIKISHA AGARWAL', gender: 'F', section: 'B', lang: 'FRENCH', track: 'BA', group: '5B+5C', reg: { MJR201: 'A', MJR202: 'O', MJR203: 'O', ENG201: 'A+', SLS201: 'O' }, rev: { MJR201: 'A+', MJR202: 'O', MJR203: 'O', ENG201: 'A+', SLS201: 'O' } },
+  { ht: '120925684141', name: 'SAGIRAJU TANVI LAKSHMI', gender: 'F', section: 'B', lang: 'SANSKRIT', track: 'BA', group: '5B+5C', reg: { MJR201: 'A+', MJR202: 'O', MJR203: 'O', ENG201: 'O', SLS201: 'O' }, rev: { MJR201: 'A+', MJR202: 'O', MJR203: 'O', ENG201: 'O', SLS201: 'O' } },
+  { ht: '120925684144', name: 'SANVI PATEL', gender: 'F', section: 'B', lang: 'SANSKRIT', track: 'FIN', group: '5B+5C', reg: { MJR201: 'LEFT', MJR202: 'LEFT', MJR203: 'LEFT', ENG201: 'LEFT', SLS201: 'LEFT' }, rev: { MJR201: 'LEFT', MJR202: 'LEFT', MJR203: 'LEFT', ENG201: 'LEFT', SLS201: 'LEFT' } },
+
+  // Section C
+  { ht: '120925684201', name: 'AARAV SHARMA', gender: 'M', section: 'C', lang: 'HINDI', track: 'BA', group: '5B+5C', reg: { MJR201: 'A', MJR202: 'A', MJR203: 'B+', ENG201: 'A', SLS201: 'A' }, rev: { MJR201: 'A', MJR202: 'A', MJR203: 'B+', ENG201: 'A', SLS201: 'A' } },
+  { ht: '120925684202', name: 'ANANYA DESHMUKH', gender: 'F', section: 'C', lang: 'SANSKRIT', track: 'FIN', group: '5B+5C', reg: { MJR201: 'O', MJR202: 'A+', MJR203: 'A+', ENG201: 'O', SLS201: 'O' }, rev: { MJR201: 'O', MJR202: 'A+', MJR203: 'A+', ENG201: 'O', SLS201: 'O' } },
+  { ht: '120925684203', name: 'DEVANSH REDDY', gender: 'M', section: 'C', lang: 'TELUGU', track: 'MKT', group: '5B+5C', reg: { MJR201: 'B', MJR202: 'F', MJR203: 'C', ENG201: 'B', SLS201: 'A' }, rev: { MJR201: 'B', MJR202: 'C', MJR203: 'C', ENG201: 'B', SLS201: 'A' } },
+  { ht: '120925684204', name: 'HARSHITA RAO', gender: 'F', section: 'C', lang: 'FRENCH', track: 'BA', group: '5B+5C', reg: { MJR201: 'A+', MJR202: 'A', MJR203: 'A+', ENG201: 'A+', SLS201: 'A' }, rev: { MJR201: 'A+', MJR202: 'A', MJR203: 'A+', ENG201: 'A+', SLS201: 'A' } },
+  { ht: '120925684205', name: 'KARTHIK VARMA', gender: 'M', section: 'C', lang: 'SANSKRIT', track: 'FIN', group: '5B+5C', reg: { MJR201: 'C', MJR202: 'B', MJR203: 'F', ENG201: 'B+', SLS201: 'B' }, rev: { MJR201: 'C', MJR202: 'B', MJR203: 'F', ENG201: 'B+', SLS201: 'B' } },
+  { ht: '120925684206', name: 'MEGHANA NAIDU', gender: 'F', section: 'C', lang: 'TELUGU', track: 'BA', group: '5B+5C', reg: { MJR201: 'A', MJR202: 'A+', MJR203: 'A', ENG201: 'A+', SLS201: 'O' }, rev: { MJR201: 'A', MJR202: 'A+', MJR203: 'A', ENG201: 'A+', SLS201: 'O' } },
+  { ht: '120925684207', name: 'PRANAV KULKARNI', gender: 'M', section: 'C', lang: 'HINDI', track: 'MKT', group: '5B+5C', reg: { MJR201: 'B+', MJR202: 'B+', MJR203: 'A', ENG201: 'A', SLS201: 'B+' }, rev: { MJR201: 'B+', MJR202: 'B+', MJR203: 'A', ENG201: 'A', SLS201: 'B+' } },
+  { ht: '120925684208', name: 'RITIKA JAIN', gender: 'F', section: 'C', lang: 'HINDI', track: 'FIN', group: '5B+5C', reg: { MJR201: 'A+', MJR202: 'A+', MJR203: 'A', ENG201: 'O', SLS201: 'A+' }, rev: { MJR201: 'A+', MJR202: 'A+', MJR203: 'A', ENG201: 'O', SLS201: 'A+' } },
+  { ht: '120925684209', name: 'SIDDHARTH MENON', gender: 'M', section: 'C', lang: 'FRENCH', track: 'BA', group: '5B+5C', reg: { MJR201: 'AB', MJR202: 'B', MJR203: 'B+', ENG201: 'A', SLS201: 'B' }, rev: { MJR201: 'AB', MJR202: 'B', MJR203: 'B+', ENG201: 'A', SLS201: 'B' } },
+  { ht: '120925684210', name: 'VAISHNAVI PATIL', gender: 'F', section: 'C', lang: 'SANSKRIT', track: 'BA', group: '5B+5C', reg: { MJR201: 'A', MJR202: 'A', MJR203: 'A+', ENG201: 'A+', SLS201: 'A+' }, rev: { MJR201: 'A', MJR202: 'A', MJR203: 'A+', ENG201: 'A+', SLS201: 'A+' } }
+];
+
+const STORAGE_KEY = 'stmarys_bba_portal_v3';
+
+let state = {
+  reg: 'R25',
+  sem: 2,
+  scope: 'ALL',
+  stage: 'regular',
+  activeTab: 'dashboard',
+  subChartMode: 'benchmark',
+  riskChartMode: 'backlog',
+  auditFilter: 'all',
+  selectedSubjectFilter: null,
+  selectedRiskFilter: null,
+  isAdmin: false,
+  curriculum: JSON.parse(JSON.stringify(DEFAULT_CURRICULUM)),
+  students: JSON.parse(JSON.stringify(SAMPLE_STUDENTS))
+};
+
+let subjectChartInstance = null;
+let riskChartInstance = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved.students && Array.isArray(saved.students)) state.students = saved.students;
+      if (saved.curriculum) state.curriculum = saved.curriculum;
+    }
+  } catch (e) { console.warn('Storage load fallback', e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      students: state.students,
+      curriculum: state.curriculum
+    }));
+  } catch (e) { console.warn('Storage save skipped', e); }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ROLE GOVERNANCE */
+function toggleRoleModal() {
+  const modal = document.getElementById('roleModal');
+  document.getElementById('pinInput').value = '';
+  document.getElementById('btnLockAction').style.display = state.isAdmin ? 'inline-flex' : 'none';
+  modal.classList.add('open');
+}
+function closeRoleModal() {
+  document.getElementById('roleModal').classList.remove('open');
+}
+function verifyPin() {
+  const val = document.getElementById('pinInput').value.trim();
+  if (val === ADMIN_PIN) {
+    state.isAdmin = true;
+    closeRoleModal();
+    updateRoleUI();
+    showToast('Coordinator / Admin Mode Unlocked');
+  } else {
+    showToast('Incorrect PIN (Default: 2026)');
+  }
+}
+function lockAdmin() {
+  state.isAdmin = false;
+  closeRoleModal();
+  updateRoleUI();
+  showToast('Locked to Faculty / Mentor View');
+}
+function updateRoleUI() {
+  const btn = document.getElementById('roleBtn');
+  const icon = document.getElementById('roleIcon');
+  const txt = document.getElementById('roleText');
+  if (state.isAdmin) {
+    btn.classList.add('unlocked');
+    icon.innerHTML = '&#128275;';
+    txt.textContent = 'Coordinator / Admin Mode';
+  } else {
+    btn.classList.remove('unlocked');
+    icon.innerHTML = '&#128274;';
+    txt.textContent = 'Faculty / Mentor View';
+  }
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.disabled = !state.isAdmin;
+  });
+}
+
+/* NAVIGATION & FILTERS */
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+  if (tabId === 'dashboard') renderDashboard();
+  if (tabId === 'entry') renderEntryTable();
+}
+
+function getActiveSubjects() {
+  return (state.curriculum[state.reg] && state.curriculum[state.reg][state.sem]) || [];
+}
+
+function populateScopeDropdown() {
+  const sel = document.getElementById('scopeSelect');
+  const prev = state.scope;
+  const subs = getActiveSubjects();
+  let html = `
+    <optgroup label="Cohort & Section Mentor Views">
+      <option value="ALL">All Sections Combined (A + B + C)</option>
+      <option value="SEC:A">Section A (Mentor Roster)</option>
+      <option value="SEC:B">Section B (Mentor Roster)</option>
+      <option value="SEC:C">Section C (Mentor Roster)</option>
+    </optgroup>
+    <optgroup label="Subject & Teaching-Group Views">
+  `;
+  subs.forEach(s => {
+    Object.entries(s.faculty).forEach(([grp, fac]) => {
+      html += `<option value="SUB:${s.code}:${grp}">${s.code} — ${s.title} [${grp}: ${fac}]</option>`;
+    });
+  });
+  html += `</optgroup>`;
+  sel.innerHTML = html;
+
+  const validValues = Array.from(sel.options).map(o => o.value);
+  state.scope = validValues.includes(prev) ? prev : 'ALL';
+  sel.value = state.scope;
+}
+
+function onRegOrSemChange() {
+  state.reg = document.getElementById('regSelect').value;
+  state.sem = parseInt(document.getElementById('semSelect').value, 10);
+  state.selectedSubjectFilter = null;
+  state.selectedRiskFilter = null;
+  populateScopeDropdown();
+  refreshAll();
+}
+
+function onScopeChange() {
+  state.scope = document.getElementById('scopeSelect').value;
+  state.selectedSubjectFilter = null;
+  state.selectedRiskFilter = null;
+  refreshAll();
+}
+
+function setStage(stage) {
+  state.stage = stage;
+  document.getElementById('btnRegStage').className = 'stage-btn' + (stage === 'regular' ? ' active-reg' : '');
+  document.getElementById('btnRevStage').className = 'stage-btn' + (stage === 'reval' ? ' active-rev' : '');
+  const strip = document.getElementById('statusStrip');
+  const title = document.getElementById('stageBannerTitle');
+  if (stage === 'reval') {
+    strip.classList.add('reval-mode');
+    title.textContent = 'ACTIVE VIEW: POST-REVALUATION RESULTS';
+  } else {
+    strip.classList.remove('reval-mode');
+    title.textContent = 'ACTIVE VIEW: REGULAR SEMESTER RESULTS';
+  }
+  const entryLbl = document.getElementById('entryStageLabel');
+  if (entryLbl) entryLbl.textContent = stage === 'reval' ? 'Post-Revaluation' : 'Regular';
+  refreshAll();
+  showToast(`Switched to ${stage === 'reval' ? 'Post-Revaluation' : 'Regular'} Results`);
+}
+
+/* CORE OU CBCS EVALUATION ENGINE */
+function evaluateStudent(st, stageKey, subjects) {
+  const gradesMap = (stageKey === 'reval' ? st.rev : st.reg) || {};
+  let prescribedCredits = 0;
+  let earnedCredits = 0;
+  let creditPoints = 0;
+  let failCount = 0;
+  let abCount = 0;
+  let leftCount = 0;
+  let failedPapers = [];
+  let absentPapers = [];
+
+  subjects.forEach(sub => {
+    const g = (gradesMap[sub.code] || '').toUpperCase().trim();
+    if (!g) return;
+    if (g === 'LEFT') {
+      leftCount++;
+      return;
+    }
+    prescribedCredits += sub.credits;
+    if (PASS_GRADES.has(g)) {
+      earnedCredits += sub.credits;
+      creditPoints += sub.credits * GRADE_POINTS[g];
+    } else if (g === 'F') {
+      failCount++;
+      failedPapers.push(sub.code);
+    } else if (g === 'AB') {
+      abCount++;
+      absentPapers.push(sub.code);
+    }
+  });
+
+  if (leftCount > 0) {
+    return { status: 'LEFT', sgpa: null, prescribedCredits: 0, earnedCredits: 0, creditPoints: 0, failCount: 0, abCount: 0, backlogTotal: 0, failedPapers: [], absentPapers: [] };
+  }
+
+  const backlogTotal = failCount + abCount;
+  if (prescribedCredits === 0) {
+    return { status: 'PENDING', sgpa: null, prescribedCredits: 0, earnedCredits: 0, creditPoints: 0, failCount: 0, abCount: 0, backlogTotal: 0, failedPapers: [], absentPapers: [] };
+  }
+
+  if (backlogTotal > 0) {
+    return { status: 'PROMOTED', sgpa: null, prescribedCredits, earnedCredits, creditPoints, failCount, abCount, backlogTotal, failedPapers, absentPapers };
+  }
+
+  const sgpa = +(creditPoints / prescribedCredits).toFixed(2);
+  return { status: 'PASS', sgpa, prescribedCredits, earnedCredits, creditPoints, failCount: 0, abCount: 0, backlogTotal: 0, failedPapers: [], absentPapers: [] };
+}
+
+function getFilteredStudents() {
+  if (state.scope === 'ALL') return state.students;
+  if (state.scope.startsWith('SEC:')) {
+    const sec = state.scope.split(':')[1];
+    return state.students.filter(s => s.section === sec);
+  }
+  if (state.scope.startsWith('SUB:')) {
+    const [, , grp] = state.scope.split(':');
+    if (grp === 'Combined') return state.students;
+    if (['A', 'B', 'C'].includes(grp)) return state.students.filter(s => s.section === grp);
+    return state.students.filter(s => (s.group || '').toUpperCase() === grp.toUpperCase());
+  }
+  return state.students;
+}
+
+function getScopedSubjects() {
+  const all = getActiveSubjects();
+  if (state.scope.startsWith('SUB:')) {
+    const code = state.scope.split(':')[1];
+    return all.filter(s => s.code === code);
+  }
+  return all;
+}
+
+/* DASHBOARD & VISUALIZATIONS */
+function setSubChartMode(mode) {
+  state.subChartMode = mode;
+  document.getElementById('subModeBench').classList.toggle('active', mode === 'benchmark');
+  document.getElementById('subModeDelta').classList.toggle('active', mode === 'delta');
+  renderDashboard();
+}
+
+function setRiskChartMode(mode) {
+  state.riskChartMode = mode;
+  document.getElementById('riskModeBacklog').classList.toggle('active', mode === 'backlog');
+  document.getElementById('riskModeSgpa').classList.toggle('active', mode === 'sgpa');
+  document.getElementById('riskModeSec').classList.toggle('active', mode === 'section');
+  renderDashboard();
+}
+
+function setAuditListFilter(f) {
+  state.auditFilter = f;
+  state.selectedRiskFilter = null;
+  ['listAll', 'listTop', 'listFail', 'listAb'].forEach(id => document.getElementById(id).classList.remove('active'));
+  const map = { all: 'listAll', toppers: 'listTop', backlogs: 'listFail', absent: 'listAb' };
+  if (map[f]) document.getElementById(map[f]).classList.add('active');
+  renderDashboard();
+}
+
+function renderDashboard() {
+  const subjects = getScopedSubjects();
+  const roster = getFilteredStudents();
+  const selEl = document.getElementById('scopeSelect');
+  document.getElementById('scopeBannerText').textContent = 'Scope: ' + (selEl.options[selEl.selectedIndex]?.text || 'All Sections');
+
+  const regEvals = roster.map(s => ({ st: s, ev: evaluateStudent(s, 'regular', subjects) }));
+  const revEvals = roster.map(s => ({ st: s, ev: evaluateStudent(s, 'reval', subjects) }));
+  const activeEvals = state.stage === 'reval' ? revEvals : regEvals;
+
+  const leftCnt = activeEvals.filter(x => x.ev.status === 'LEFT').length;
+  const regActive = regEvals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+  const revActive = revEvals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+  const curActive = activeEvals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+
+  const regPassed = regActive.filter(x => x.ev.status === 'PASS').length;
+  const revPassed = revActive.filter(x => x.ev.status === 'PASS').length;
+  const curPassed = curActive.filter(x => x.ev.status === 'PASS').length;
+  const curPromoted = curActive.filter(x => x.ev.status === 'PROMOTED').length;
+  const curAppeared = curActive.filter(x => x.ev.abCount === 0).length;
+
+  const regPct = regActive.length ? (regPassed / regActive.length) * 100 : 0;
+  const revPct = revActive.length ? (revPassed / revActive.length) * 100 : 0;
+  const curPct = curActive.length ? (curPassed / curActive.length) * 100 : 0;
+  const appPct = curAppeared ? (curPassed / curAppeared) * 100 : 0;
+  const rvLift = revPct - regPct;
+
+  const sgpas = curActive.filter(x => x.ev.sgpa !== null).map(x => x.ev.sgpa).sort((a, b) => a - b);
+  const meanSgpa = sgpas.length ? (sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2) : '—';
+  const medSgpa = sgpas.length ? sgpas[Math.floor(sgpas.length / 2)].toFixed(2) : '—';
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Active Registered Cohort</div>
+      <div class="kpi-val">${curActive.length}</div>
+      <div class="kpi-sub"><span>Nominal: ${roster.length} &bull; LEFT: ${leftCnt}</span><span class="pill pill-blue">Appeared: ${curAppeared}</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Regular Pass %</div>
+      <div class="kpi-val">${regPct.toFixed(1)}%</div>
+      <div class="kpi-sub"><span>${regPassed} / ${regActive.length} All-Clear</span><span class="pill pill-blue">Pre-RV</span></div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">Post-Revaluation Pass %</div>
+      <div class="kpi-val">${revPct.toFixed(1)}%</div>
+      <div class="kpi-sub"><span>${revPassed} / ${revActive.length} All-Clear</span><span class="pill pill-green">App: ${appPct.toFixed(1)}%</span></div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">Net Revaluation Lift</div>
+      <div class="kpi-val">${rvLift >= 0 ? '+' : ''}${rvLift.toFixed(1)} pp</div>
+      <div class="kpi-sub"><span>${revPassed - regPassed >= 0 ? '+' : ''}${revPassed - regPassed} students cleared</span><span class="pill pill-green">RV Impact</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">All-Clear Mean &amp; Median SGPA</div>
+      <div class="kpi-val">${meanSgpa}</div>
+      <div class="kpi-sub"><span>Median: ${medSgpa}</span><span class="pill pill-blue">${sgpas.length} Ranked</span></div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Promoted / Backlog Roster</div>
+      <div class="kpi-val">${curPromoted}</div>
+      <div class="kpi-sub"><span>SGPA Withheld</span><span class="pill pill-amber">OU Promoted Rule</span></div>
+    </div>
+  `;
+
+  // BUILD SUBJECT & TEACHING-GROUP ROWS
+  const subRows = [];
+  subjects.forEach(sub => {
+    const groups = state.scope.startsWith('SUB:') ? [state.scope.split(':')[2]] : Object.keys(sub.faculty);
+    groups.forEach(grp => {
+      const grpStudents = roster.filter(s => {
+        if (grp === 'Combined') return true;
+        if (['A', 'B', 'C'].includes(grp)) return s.section === grp;
+        return (s.group || '').toUpperCase() === grp.toUpperCase();
+      });
+
+      const calcSub = (stg) => {
+        let reg = 0, ab = 0, fail = 0, pass = 0;
+        const dist = { O: 0, 'A+': 0, A: 0, 'B+': 0, B: 0, C: 0, D: 0, F: 0, AB: 0 };
+        grpStudents.forEach(st => {
+          const g = (((stg === 'reval' ? st.rev : st.reg) || {})[sub.code] || '').toUpperCase().trim();
+          if (!g || g === 'LEFT') return;
+          reg++;
+          if (dist[g] !== undefined) dist[g]++;
+          if (g === 'AB') ab++;
+          else if (g === 'F') fail++;
+          else if (PASS_GRADES.has(g)) pass++;
+        });
+        const app = reg - ab;
+        return { reg, app, pass, fail, ab, pctReg: reg ? (pass / reg) * 100 : 0, pctApp: app ? (pass / app) * 100 : 0, dist };
+      };
+
+      const rStat = calcSub('regular');
+      const vStat = calcSub('reval');
+      const curStat = state.stage === 'reval' ? vStat : rStat;
+      subRows.push({
+        code: sub.code,
+        title: sub.title,
+        grp,
+        faculty: sub.faculty[grp] || 'Faculty',
+        cur: curStat,
+        regStat: rStat,
+        revStat: vStat,
+        delta: +(vStat.pctReg - rStat.pctReg).toFixed(1)
+      });
+    });
+  });
+
+  renderSubjectChart(subRows);
+  renderRiskChart(activeEvals, subjects);
+  renderFacultyTable(subRows);
+  renderRevalAuditTable(regEvals, revEvals);
+  renderIqacAuditTable(activeEvals);
+  renderStudentAuditTable(activeEvals);
+}
+
+function renderSubjectChart(subRows) {
+  const wrap = document.getElementById('subChartWrap');
+  const sorted = [...subRows].sort((a, b) => state.subChartMode === 'delta' ? b.delta - a.delta : b.cur.pctReg - a.cur.pctReg);
+  const dynamicH = Math.max(280, sorted.length * 42 + 60);
+  wrap.style.height = dynamicH + 'px';
+
+  const labels = sorted.map(r => `${r.code} (${r.grp}) — ${r.title.slice(0, 22)}`);
+  const values = sorted.map(r => state.subChartMode === 'delta' ? r.delta : +r.cur.pctReg.toFixed(1));
+  const colors = sorted.map(r => {
+    if (state.subChartMode === 'delta') return r.delta > 0 ? '#9EC22C' : (r.delta < 0 ? '#DC2626' : '#94A3B8');
+    return r.cur.pctReg >= 75 ? '#1B4E9B' : '#DC2626';
+  });
+
+  if (subjectChartInstance) subjectChartInstance.destroy();
+  const ctx = document.getElementById('subjectChart').getContext('2d');
+  subjectChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: state.subChartMode === 'delta' ? 'Net RV Lift (pp)' : 'Pass % (on Registered)',
+        data: values,
+        backgroundColor: colors,
+        borderRadius: 6,
+        barThickness: 20
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_, els) => {
+        if (els.length > 0) {
+          const picked = sorted[els[0].index];
+          state.selectedSubjectFilter = state.selectedSubjectFilter === picked.code ? null : picked.code;
+          showToast(state.selectedSubjectFilter ? `Filtered audit list to ${picked.code}` : 'Cleared subject filter');
+          renderDashboard();
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) => {
+              const row = sorted[c.dataIndex];
+              return state.subChartMode === 'delta'
+                ? ` RV Change: ${row.delta >= 0 ? '+' : ''}${row.delta} pp (${row.regStat.pctReg.toFixed(1)}% → ${row.revStat.pctReg.toFixed(1)}%)`
+                : ` Pass: ${row.cur.pass}/${row.cur.reg} (${row.cur.pctReg.toFixed(1)}%) | Faculty: ${row.faculty}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          min: state.subChartMode === 'delta' ? undefined : 0,
+          max: state.subChartMode === 'delta' ? undefined : 100,
+          ticks: { callback: v => state.subChartMode === 'delta' ? (v >= 0 ? '+' + v : v) + 'pp' : v + '%' },
+          grid: { color: '#E2E8F0' }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { size: 11.5, weight: '600' }, color: '#1E293B' }
+        }
+      }
+    }
+  });
+}
+
+function renderRiskChart(activeEvals, subjects) {
+  if (riskChartInstance) riskChartInstance.destroy();
+  const ctx = document.getElementById('riskChart').getContext('2d');
+  const active = activeEvals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+
+  if (state.riskChartMode === 'backlog') {
+    const b0 = active.filter(x => x.ev.backlogTotal === 0).length;
+    const b1 = active.filter(x => x.ev.backlogTotal === 1).length;
+    const b2 = active.filter(x => x.ev.backlogTotal === 2).length;
+    const b3 = active.filter(x => x.ev.backlogTotal >= 3).length;
+    const abOnly = active.filter(x => x.ev.abCount > 0).length;
+
+    const labels = ['0 Backlogs (All-Clear PASS)', '1 Backlog (Borderline)', '2 Backlogs (Moderate Risk)', '3+ Backlogs (High Risk)', 'Absent in >=1 Paper (AB)'];
+    const data = [b0, b1, b2, b3, abOnly];
+    const bg = ['#9EC22C', '#1B4E9B', '#D97706', '#DC2626', '#64748B'];
+
+    riskChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ data, backgroundColor: bg, borderRadius: 6, barThickness: 24 }] },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (_, els) => {
+          if (els.length > 0) {
+            const idx = els[0].index;
+            state.selectedRiskFilter = idx;
+            renderStudentAuditTable(activeEvals);
+            showToast(`Filtered student list: ${labels[idx]}`);
+          }
+        },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E2E8F0' } },
+          y: { grid: { display: false }, ticks: { font: { size: 11.5, weight: '600' } } }
+        }
+      }
+    });
+  } else if (state.riskChartMode === 'sgpa') {
+    const labels = ['9.00–10.00 (O)', '8.00–8.99 (Dist.)', '7.00–7.99 (First)', '6.00–6.99 (Second)', '<6.00 (Pass)', 'Promoted (Withheld)'];
+    const data = [
+      active.filter(x => x.ev.status === 'PASS' && x.ev.sgpa >= 9).length,
+      active.filter(x => x.ev.status === 'PASS' && x.ev.sgpa >= 8 && x.ev.sgpa < 9).length,
+      active.filter(x => x.ev.status === 'PASS' && x.ev.sgpa >= 7 && x.ev.sgpa < 8).length,
+      active.filter(x => x.ev.status === 'PASS' && x.ev.sgpa >= 6 && x.ev.sgpa < 7).length,
+      active.filter(x => x.ev.status === 'PASS' && x.ev.sgpa < 6).length,
+      active.filter(x => x.ev.status === 'PROMOTED').length
+    ];
+    riskChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{ data, backgroundColor: ['#1B4E9B', '#2B6CB0', '#9EC22C', '#84CC16', '#94A3B8', '#DC2626'], borderRadius: 6, barThickness: 22 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E2E8F0' } },
+          y: { grid: { display: false }, ticks: { font: { size: 11.5, weight: '600' } } }
+        }
+      }
+    });
+  } else {
+    const secs = ['A', 'B', 'C'];
+    const passPcts = secs.map(sec => {
+      const subSt = state.students.filter(s => s.section === sec).map(s => evaluateStudent(s, state.stage, subjects)).filter(e => e.status === 'PASS' || e.status === 'PROMOTED');
+      const p = subSt.filter(e => e.status === 'PASS').length;
+      return subSt.length ? +((p / subSt.length) * 100).toFixed(1) : 0;
+    });
+    riskChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Section A', 'Section B', 'Section C'],
+        datasets: [{ label: 'Pass % (Registered)', data: passPcts, backgroundColor: ['#1B4E9B', '#9EC22C', '#2C5282'], borderRadius: 8, barThickness: 44 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 0, max: 100, ticks: { callback: v => v + '%' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+function renderFacultyTable(subRows) {
+  let html = `
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Subject Title</th>
+        <th>Group</th>
+        <th>Faculty Owner</th>
+        <th class="num">Reg.</th>
+        <th class="num">App.</th>
+        <th class="num">Pass</th>
+        <th class="num">Fail (F)</th>
+        <th class="num">Abs (AB)</th>
+        <th class="num">Pass % (Reg)</th>
+        <th class="num">Pass % (App)</th>
+        <th class="num">O</th>
+        <th class="num">A+</th>
+        <th class="num">A</th>
+        <th class="num">B+–D</th>
+      </tr>
+    </thead><tbody>
+  `;
+  subRows.forEach(r => {
+    const d = r.cur.dist;
+    const mid = d['B+'] + d['B'] + d['C'] + d['D'];
+    const badgeCls = r.cur.pctReg >= 75 ? 'pill-green' : 'pill-red';
+    html += `
+      <tr>
+        <td><strong>${r.code}</strong></td>
+        <td>${r.title}</td>
+        <td><span class="pill pill-blue">${r.grp}</span></td>
+        <td>${r.faculty}</td>
+        <td class="num">${r.cur.reg}</td>
+        <td class="num">${r.cur.app}</td>
+        <td class="num"><strong>${r.cur.pass}</strong></td>
+        <td class="num">${r.cur.fail}</td>
+        <td class="num">${r.cur.ab}</td>
+        <td class="num"><span class="pill ${badgeCls}">${r.cur.pctReg.toFixed(1)}%</span></td>
+        <td class="num">${r.cur.pctApp.toFixed(1)}%</td>
+        <td class="num">${d.O}</td>
+        <td class="num">${d['A+']}</td>
+        <td class="num">${d.A}</td>
+        <td class="num">${mid}</td>
+      </tr>
+    `;
+  });
+  html += '</tbody>';
+  document.getElementById('facultyTable').innerHTML = html;
+}
+
+function renderRevalAuditTable(regEvals, revEvals) {
+  const regAct = regEvals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+  const revAct = revEvals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+  const regPass = regAct.filter(x => x.ev.status === 'PASS').length;
+  const revPass = revAct.filter(x => x.ev.status === 'PASS').length;
+
+  let clearedAll = 0, partialClear = 0, higherSgpa = 0;
+  regEvals.forEach((rItem, i) => {
+    const vItem = revEvals[i];
+    if (rItem.ev.status === 'PROMOTED' && vItem.ev.status === 'PASS') clearedAll++;
+    else if (rItem.ev.status === 'PROMOTED' && vItem.ev.status === 'PROMOTED' && vItem.ev.backlogTotal < rItem.ev.backlogTotal) partialClear++;
+    else if (rItem.ev.status === 'PASS' && vItem.ev.status === 'PASS' && vItem.ev.sgpa > rItem.ev.sgpa) higherSgpa++;
+  });
+
+  const regPct = regAct.length ? (regPass / regAct.length) * 100 : 0;
+  const revPct = revAct.length ? (revPass / revAct.length) * 100 : 0;
+
+  document.getElementById('revalAuditTable').innerHTML = `
+    <thead>
+      <tr><th>Revaluation Impact Metric</th><th class="num">Regular</th><th class="num">Post-RV</th><th class="num">Net Change</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Active Registered Students</td><td class="num">${regAct.length}</td><td class="num">${revAct.length}</td><td class="num">${revAct.length - regAct.length}</td></tr>
+      <tr><td>All-Clear Passed Students</td><td class="num">${regPass}</td><td class="num"><strong>${revPass}</strong></td><td class="num"><span class="pill pill-green">+${revPass - regPass}</span></td></tr>
+      <tr><td>Class Pass Percentage</td><td class="num">${regPct.toFixed(1)}%</td><td class="num"><strong>${revPct.toFixed(1)}%</strong></td><td class="num"><span class="pill pill-green">+${(revPct - regPct).toFixed(1)} pp</span></td></tr>
+      <tr><td>Promoted &rarr; All-Clear Pass</td><td class="num">—</td><td class="num"><strong>${clearedAll}</strong></td><td class="num">Cleared backlogs</td></tr>
+      <tr><td>Partial Backlog Clearance</td><td class="num">—</td><td class="num">${partialClear}</td><td class="num">Reduced F count</td></tr>
+      <tr><td>Passed &rarr; Higher SGPA</td><td class="num">—</td><td class="num">${higherSgpa}</td><td class="num">Grade upgraded</td></tr>
+    </tbody>
+  `;
+}
+
+function renderIqacAuditTable(activeEvals) {
+  const groups = [
+    { label: 'Section A', items: activeEvals.filter(x => x.st.section === 'A') },
+    { label: 'Section B', items: activeEvals.filter(x => x.st.section === 'B') },
+    { label: 'Section C', items: activeEvals.filter(x => x.st.section === 'C') },
+    { label: 'Female Students (F)', items: activeEvals.filter(x => x.st.gender === 'F') },
+    { label: 'Male Students (M)', items: activeEvals.filter(x => x.st.gender === 'M') }
+  ];
+
+  let html = `<thead><tr><th>Cohort Slice</th><th class="num">Reg.</th><th class="num">Passed</th><th class="num">Promoted</th><th class="num">Pass %</th><th class="num">Avg SGPA</th></tr></thead><tbody>`;
+  groups.forEach(g => {
+    const act = g.items.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+    const pass = act.filter(x => x.ev.status === 'PASS').length;
+    const prom = act.filter(x => x.ev.status === 'PROMOTED').length;
+    const pct = act.length ? (pass / act.length) * 100 : 0;
+    const sg = act.filter(x => x.ev.sgpa !== null).map(x => x.ev.sgpa);
+    const avg = sg.length ? (sg.reduce((a, b) => a + b, 0) / sg.length).toFixed(2) : '—';
+    html += `<tr><td><strong>${g.label}</strong></td><td class="num">${act.length}</td><td class="num">${pass}</td><td class="num">${prom}</td><td class="num"><span class="pill pill-blue">${pct.toFixed(1)}%</span></td><td class="num">${avg}</td></tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('iqacAuditTable').innerHTML = html;
+}
+
+function renderStudentAuditTable(activeEvals) {
+  let rows = activeEvals.filter(x => x.ev.status !== 'LEFT');
+
+  if (state.selectedSubjectFilter) {
+    const code = state.selectedSubjectFilter;
+    rows = rows.filter(x => {
+      const g = (((state.stage === 'reval' ? x.st.rev : x.st.reg) || {})[code] || '').toUpperCase();
+      return g === 'F' || g === 'AB';
+    });
+  } else if (state.selectedRiskFilter !== null) {
+    if (state.selectedRiskFilter === 0) rows = rows.filter(x => x.ev.backlogTotal === 0);
+    if (state.selectedRiskFilter === 1) rows = rows.filter(x => x.ev.backlogTotal === 1);
+    if (state.selectedRiskFilter === 2) rows = rows.filter(x => x.ev.backlogTotal === 2);
+    if (state.selectedRiskFilter === 3) rows = rows.filter(x => x.ev.backlogTotal >= 3);
+    if (state.selectedRiskFilter === 4) rows = rows.filter(x => x.ev.abCount > 0);
+  } else if (state.auditFilter === 'toppers') {
+    rows = rows.filter(x => x.ev.status === 'PASS' && x.ev.sgpa >= 8.5).sort((a, b) => b.ev.sgpa - a.ev.sgpa);
+  } else if (state.auditFilter === 'backlogs') {
+    rows = rows.filter(x => x.ev.status === 'PROMOTED');
+  } else if (state.auditFilter === 'absent') {
+    rows = rows.filter(x => x.ev.abCount > 0);
+  }
+
+  let html = `<thead><tr><th>HT Number</th><th>Student Name</th><th class="num">Sec</th><th>Track / Group</th><th class="num">Result</th><th class="num">SGPA / Status</th><th>Backlog / Absent Papers</th></tr></thead><tbody>`;
+  if (rows.length === 0) {
+    html += `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:16px;">No students match the current audit filter.</td></tr>`;
+  } else {
+    rows.forEach(({ st, ev }) => {
+      const pill = ev.status === 'PASS' ? 'pill-green' : 'pill-red';
+      const sgpaTxt = ev.status === 'PASS' ? ev.sgpa.toFixed(2) : 'PROMOTED';
+      const notes = [
+        ...ev.failedPapers.map(c => `${c}(F)`),
+        ...ev.absentPapers.map(c => `${c}(AB)`)
+      ].join(', ') || 'All Papers Cleared';
+      html += `
+        <tr>
+          <td><strong>${st.ht}</strong></td>
+          <td>${st.name}</td>
+          <td class="num">${st.section}</td>
+          <td>${st.track || '—'} &bull; ${st.group || st.section}</td>
+          <td class="num"><span class="pill ${pill}">${ev.status}</span></td>
+          <td class="num"><strong>${sgpaTxt}</strong></td>
+          <td>${notes}</td>
+        </tr>
+      `;
+    });
+  }
+  html += '</tbody>';
+  document.getElementById('studentAuditTable').innerHTML = html;
+}
+
+/* MARKS ENTRY & OU PORTAL PARSER */
+function renderEntryTable() {
+  const subjects = getActiveSubjects();
+  const q = (document.getElementById('rosterSearch')?.value || '').toLowerCase().trim();
+  let roster = getFilteredStudents();
+  if (q) roster = roster.filter(s => s.ht.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+
+  let html = `<thead><tr><th>S.No</th><th>HT Number</th><th>Name of the Student</th><th class="num">Sec</th><th>2nd Lang</th>`;
+  subjects.forEach(s => {
+    html += `<th class="num">${s.code}<br><span style="font-weight:400;font-size:10.5px;">${s.title.slice(0, 16)} (${s.credits}Cr)</span></th>`;
+  });
+  html += `<th class="num">Status</th><th class="num">SGPA</th>${state.isAdmin ? '<th class="num">Action</th>' : ''}</tr></thead><tbody>`;
+
+  roster.forEach((st, idx) => {
+    const ev = evaluateStudent(st, state.stage, subjects);
+    const activeMap = (state.stage === 'reval' ? st.rev : st.reg) || {};
+    const regMap = st.reg || {};
+
+    html += `<tr>
+      <td>${idx + 1}</td>
+      <td><strong>${st.ht}</strong></td>
+      <td>${st.name}</td>
+      <td class="num">${st.section}</td>
+      <td>${st.lang}</td>`;
+
+    subjects.forEach(sub => {
+      const val = (activeMap[sub.code] || '').toUpperCase();
+      const regVal = (regMap[sub.code] || '').toUpperCase();
+      let cls = 'grade-select';
+      if (val === 'F') cls += ' grade-F';
+      else if (val === 'AB') cls += ' grade-AB';
+      else if (val === 'LEFT') cls += ' grade-LEFT';
+      else if (PASS_GRADES.has(val)) cls += ' grade-PASS';
+
+      const diffTag = (state.stage === 'reval' && regVal && val && regVal !== val)
+        ? `<span class="rv-diff">RV: ${regVal}&rarr;${val}</span>` : '';
+
+      html += `<td class="num">
+        <select class="${cls}" onchange="updateGrade('${st.ht}', '${sub.code}', this.value)">
+          ${ALL_GRADES.map(g => `<option value="${g}" ${g === val ? 'selected' : ''}>${g || '—'}</option>`).join('')}
+        </select>
+        ${diffTag}
+      </td>`;
+    });
+
+    const stPill = ev.status === 'PASS' ? 'pill-green' : (ev.status === 'LEFT' ? 'pill-blue' : 'pill-red');
+    html += `
+      <td class="num"><span class="pill ${stPill}">${ev.status}</span></td>
+      <td class="num"><strong>${ev.status === 'PASS' ? ev.sgpa.toFixed(2) : (ev.status === 'LEFT' ? 'LEFT' : 'PROMOTED')}</strong></td>
+      ${state.isAdmin ? `<td class="num"><button class="btn btn-danger" style="padding:4px 8px;font-size:11px;" onclick="deleteStudent('${st.ht}')">Remove</button></td>` : ''}
+    </tr>`;
+  });
+
+  html += '</tbody>';
+  document.getElementById('entryTable').innerHTML = html;
+}
+
+function updateGrade(ht, code, grade) {
+  const st = state.students.find(s => s.ht === ht);
+  if (!st) return;
+  if (!st.reg) st.reg = {};
+  if (!st.rev) st.rev = {};
+  if (state.stage === 'regular') {
+    st.reg[code] = grade;
+    if (!st.rev[code]) st.rev[code] = grade;
+  } else {
+    st.rev[code] = grade;
+  }
+  saveState();
+  renderEntryTable();
+}
+
+function parseOuPortalText() {
+  const raw = document.getElementById('ouPasteBox').value;
+  if (!raw.trim()) return showToast('Paste OU result text first');
+  const htMatch = raw.match(/(1209\d{8})/);
+  if (!htMatch) return showToast('Could not detect 12-digit Hall Ticket Number');
+
+  const ht = htMatch[1];
+  const st = state.students.find(s => s.ht === ht);
+  if (!st) return showToast(`HT ${ht} not found in current roster`);
+
+  const subjects = getActiveSubjects();
+  const lines = raw.split(/?
+/).map(l => l.trim()).filter(Boolean);
+  let matched = 0;
+
+  lines.forEach(line => {
+    const gradeMatch = line.match(/(O|A\+|A|B\+|B|C|D|F|AB)\s*$/i);
+    if (!gradeMatch) return;
+    const g = gradeMatch[1].toUpperCase();
+    const up = line.toUpperCase();
+
+    subjects.forEach(sub => {
+      const keyWord = sub.title.split(' ')[0].toUpperCase();
+      if (up.includes(sub.code.toUpperCase()) || (keyWord.length >= 4 && up.includes(keyWord)) || (sub.type === 'lang' && (up.includes('SANSKRIT') || up.includes('FRENCH') || up.includes('HINDI') || up.includes('ARABIC') || up.includes('TELUGU') || up.includes('URDU')))) {
+        if (state.stage === 'regular') {
+          st.reg[sub.code] = g;
+          st.rev[sub.code] = g;
+        } else {
+          st.rev[sub.code] = g;
+        }
+        matched++;
+      }
+    });
+  });
+
+  saveState();
+  renderEntryTable();
+  showToast(`Applied ${matched} subject grade(s) for ${st.name} (${ht})`);
+}
+
+/* ADMIN MODALS */
+function openAddStudentModal() {
+  if (!state.isAdmin) return showToast('Unlock Coordinator Mode first');
+  document.getElementById('addStudentModal').classList.add('open');
+}
+function saveNewStudent() {
+  const ht = document.getElementById('newHt').value.trim();
+  const name = document.getElementById('newName').value.trim().toUpperCase();
+  if (!ht || !name) return showToast('Enter HT Number and Name');
+  if (state.students.some(s => s.ht === ht)) return showToast('HT Number already exists');
+
+  state.students.push({
+    ht,
+    name,
+    gender: document.getElementById('newGender').value,
+    section: document.getElementById('newSection').value,
+    lang: document.getElementById('newLang').value,
+    track: document.getElementById('newTrack').value,
+    group: document.getElementById('newGroup').value.trim() || 'Combined',
+    reg: {},
+    rev: {}
+  });
+  saveState();
+  document.getElementById('addStudentModal').classList.remove('open');
+  refreshAll();
+  showToast(`Added ${name}`);
+}
+function deleteStudent(ht) {
+  if (!state.isAdmin) return;
+  state.students = state.students.filter(s => s.ht !== ht);
+  saveState();
+  refreshAll();
+  showToast('Student removed');
+}
+
+function openCourseConfigModal() {
+  if (!state.isAdmin) return showToast('Unlock Coordinator Mode first');
+  const subs = getActiveSubjects();
+  const list = document.getElementById('courseConfigList');
+  list.innerHTML = subs.map((s, idx) => `
+    <div style="border:1px solid var(--border); padding:10px; border-radius:8px; background:#F8FAFC;">
+      <div style="display:grid; grid-template-columns:110px 1fr 70px; gap:8px; margin-bottom:6px;">
+        <input type="text" id="cfgCode_${idx}" value="${s.code}" />
+        <input type="text" id="cfgTitle_${idx}" value="${s.title}" />
+        <input type="text" id="cfgCred_${idx}" value="${s.credits}" />
+      </div>
+      <input type="text" id="cfgFac_${idx}" value='${JSON.stringify(s.faculty)}' style="width:100%; font-size:12px;" />
+    </div>
+  `).join('');
+  document.getElementById('courseConfigModal').classList.add('open');
+}
+function saveCourseConfig() {
+  const subs = getActiveSubjects();
+  subs.forEach((s, idx) => {
+    s.code = document.getElementById(`cfgCode_${idx}`).value.trim() || s.code;
+    s.title = document.getElementById(`cfgTitle_${idx}`).value.trim() || s.title;
+    s.credits = parseInt(document.getElementById(`cfgCred_${idx}`).value, 10) || s.credits;
+    try {
+      s.faculty = JSON.parse(document.getElementById(`cfgFac_${idx}`).value);
+    } catch (e) {}
+  });
+  saveState();
+  populateScopeDropdown();
+  document.getElementById('courseConfigModal').classList.remove('open');
+  refreshAll();
+  showToast('Curriculum & faculty mapping updated');
+}
+
+/* EXPORTS & SECTION MERGE */
+function exportExcelWorkbook() {
+  const subjects = getActiveSubjects();
+  const roster = getFilteredStudents();
+  const wb = XLSX.utils.book_new();
+
+  const buildSheetRows = (stg) => {
+    const hdr = ['S.No', 'HT Number', 'Student Name', 'Gender', 'Section', '2nd Lang', 'Track/Group', ...subjects.map(s => `${s.code} (${s.credits}Cr)`), 'Result', 'SGPA / Promoted', 'Backlogs'];
+    const data = [hdr];
+    roster.forEach((st, idx) => {
+      const ev = evaluateStudent(st, stg, subjects);
+      const mp = (stg === 'reval' ? st.rev : st.reg) || {};
+      data.push([
+        idx + 1,
+        st.ht,
+        st.name,
+        st.gender,
+        st.section,
+        st.lang,
+        `${st.track || ''} (${st.group || st.section})`,
+        ...subjects.map(s => mp[s.code] || ''),
+        ev.status,
+        ev.status === 'PASS' ? ev.sgpa : (ev.status === 'LEFT' ? 'LEFT' : 'PROMOTED'),
+        ev.backlogTotal
+      ]);
+    });
+    return data;
+  };
+
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(buildSheetRows('regular')), 'Regular Results');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(buildSheetRows('reval')), 'Revaluation Results');
+  XLSX.writeFile(wb, `StMarys_BBA_${state.reg}_Sem${state.sem}_Analysis.xlsx`);
+  showToast('Downloaded Multi-Sheet Excel Workbook');
+}
+
+function exportPdfReport() {
+  if (!window.jspdf) return showToast('PDF library still loading — try again in a second');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  const subjects = getScopedSubjects();
+  const roster = getFilteredStudents();
+
+  doc.setFillColor(27, 78, 155);
+  doc.rect(0, 0, 842, 54, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15);
+  doc.text("ST. MARY'S COLLEGE, YOUSUFGUDA, HYDERABAD", 28, 24);
+  doc.setFontSize(10);
+  doc.text(`Department of Business Management | BBA (${state.reg}) Semester ${state.sem} | ${state.stage.toUpperCase()} Result Report`, 28, 42);
+
+  const evals = roster.map(s => ({ st: s, ev: evaluateStudent(s, state.stage, subjects) }));
+  const act = evals.filter(x => x.ev.status === 'PASS' || x.ev.status === 'PROMOTED');
+  const pass = act.filter(x => x.ev.status === 'PASS').length;
+  const pct = act.length ? ((pass / act.length) * 100).toFixed(1) : '0.0';
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(10);
+  doc.text(`Active Registered: ${act.length}   |   Passed: ${pass}   |   Promoted (Backlogs): ${act.length - pass}   |   Class Pass %: ${pct}%`, 28, 74);
+
+  const bodyRows = subjects.map(sub => {
+    let r = 0, p = 0, f = 0, ab = 0;
+    roster.forEach(st => {
+      const g = (((state.stage === 'reval' ? st.rev : st.reg) || {})[sub.code] || '').toUpperCase();
+      if (!g || g === 'LEFT') return;
+      r++;
+      if (g === 'F') f++;
+      else if (g === 'AB') ab++;
+      else if (PASS_GRADES.has(g)) p++;
+    });
+    return [sub.code, sub.title, sub.credits, Object.values(sub.faculty).join(' / '), r, p, f, ab, r ? ((p / r) * 100).toFixed(1) + '%' : '0.0%'];
+  });
+
+  doc.autoTable({
+    startY: 88,
+    head: [['Code', 'Subject Title', 'Credits', 'Faculty', 'Reg.', 'Passed', 'Fail', 'Absent', 'Pass %']],
+    body: bodyRows,
+    headStyles: { fillColor: [27, 78, 155] },
+    styles: { fontSize: 9 }
+  });
+
+  const finalY = doc.lastAutoTable.finalY + 34;
+  doc.setFontSize(9.5);
+  doc.text('Class Mentor: ___________________      Head of Department: ___________________      Exam Branch: ___________________      IQAC Coordinator: ___________________', 28, Math.min(finalY, 555));
+
+  doc.save(`StMarys_BBA_${state.reg}_Sem${state.sem}_${state.stage.toUpperCase()}.pdf`);
+  showToast('Downloaded Official PDF Report');
+}
+
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify({ students: state.students, curriculum: state.curriculum }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `StMarys_BBA_${state.reg}_Sem${state.sem}_${state.scope.replace(/[:+]/g, '_')}.json`;
+  a.click();
+  showToast('Exported JSON Backup');
+}
+
+function importAndMergeJson(evt) {
+  const files = Array.from(evt.target.files || []);
+  if (!files.length) return;
+  let mergedCount = 0;
+  Promise.all(files.map(f => f.text())).then(texts => {
+    texts.forEach(txt => {
+      const parsed = JSON.parse(txt);
+      const list = Array.isArray(parsed) ? parsed : (parsed.students || []);
+      list.forEach(incoming => {
+        if (!incoming.ht) return;
+        const idx = state.students.findIndex(s => s.ht === incoming.ht);
+        if (idx >= 0) {
+          state.students[idx] = {
+            ...state.students[idx],
+            ...incoming,
+            reg: { ...(state.students[idx].reg || {}), ...(incoming.reg || {}) },
+            rev: { ...(state.students[idx].rev || {}), ...(incoming.rev || {}) }
+          };
+        } else {
+          state.students.push(incoming);
+        }
+        mergedCount++;
+      });
+    });
+    saveState();
+    refreshAll();
+    showToast(`Merged ${mergedCount} student record(s)`);
+  });
+  evt.target.value = '';
+}
+
+function resetToSampleData() {
+  if (!state.isAdmin) return showToast('Unlock Coordinator Mode first');
+  state.students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
+  state.curriculum = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+  saveState();
+  populateScopeDropdown();
+  refreshAll();
+  showToast('Restored St. Mary's Demo Cohort');
+}
+
+function clearAllData() {
+  if (!state.isAdmin) return showToast('Unlock Coordinator Mode first');
+  state.students = [];
+  saveState();
+  refreshAll();
+  showToast('Cleared all student records');
+}
+
+function refreshAll() {
+  renderDashboard();
+  if (state.activeTab === 'entry') renderEntryTable();
+}
+
+loadState();
+populateScopeDropdown();
+updateRoleUI();
+refreshAll();
+</script>
+</body>
+</html>
