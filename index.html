@@ -1299,8 +1299,7 @@ function parseOuPortalText() {
   const st = state.students.find(s => s.ht === ht);
   if (!st) return showToast(`HT ${ht} not found in current roster`);
   const subjects = getActiveSubjects();
-  const lines = raw.split('
-').map(l => l.replace('', '').trim()).filter(Boolean);
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
   let matched = 0;
   lines.forEach(line => {
     const g = extractTrailingGrade(line);
