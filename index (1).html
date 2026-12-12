@@ -805,7 +805,7 @@
 const GRADE_POINTS = { 'O': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 'C': 5, 'D': 4, 'F': 0, 'AB': 0 };
 const PASS_GRADES = new Set(['O', 'A+', 'A', 'B+', 'B', 'C', 'D']);
 const ALL_GRADES = ['', 'O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F', 'AB', 'LEFT'];
-const ADMIN_PIN = '2026';
+const ADMIN_PIN = 'BBA2026';
 
 const DEFAULT_CURRICULUM = {
   R25: {
@@ -1717,7 +1717,8 @@ function parseOuPortalText() {
   if (!st) return showToast(`HT ${ht} not found in current roster`);
 
   const subjects = getActiveSubjects();
-  const lines = raw.split(/?
+  const lines = raw.split(/
+?
 /).map(l => l.trim()).filter(Boolean);
   let matched = 0;
 
