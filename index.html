@@ -453,13 +453,13 @@
 <body>
   <header class="brand-bar">
     <div class="brand-identity">
-      <img src="logo.png" alt="St. Mary's College Logo" style="width:40px; height:40px; object-fit:contain;" />
-        <img width="34" height="36" viewBox="0 0 68 72" fill="none" xmlns="http://www.w3.org/2000/img">
+      <div class="crest-badge" aria-label="St. Mary's College Emblem">
+        <svg width="34" height="36" viewBox="0 0 68 72" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M6 6H32V46C32 57 20 64 6 67V6Z" fill="#9EC22C"/>
           <path d="M36 6H62V67C48 64 36 57 36 46V6Z" fill="#1B4E9B"/>
           <path d="M19 22V44M19 34L12 28M19 34L26 28M19 27L14 22M19 27L24 22" stroke="#1B4E9B" stroke-width="2.6" stroke-linecap="round"/>
           <path d="M49 22V44M49 34L42 28M49 34L56 28M49 27L44 22M49 27L54 22" stroke="#9EC22C" stroke-width="2.6" stroke-linecap="round"/>
-        </img>
+        </svg>
       </div>
       <div class="brand-titles">
         <h1>St. Mary's College, Yousufguda, Hyderabad</h1>
@@ -615,6 +615,10 @@
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <input type="text" id="rosterSearch" placeholder="Search HT No. or Name..." oninput="renderEntryTable()" />
+            <label class="btn btn-primary" style="cursor:pointer;">
+              Upload Excel Roster (.xlsx)
+              <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcelRoster(event)" />
+            </label>
             <button id="btnAddStudent" type="button" class="btn btn-accent admin-only" onclick="openAddStudentModal()">+ Add Student (Admin)</button>
           </div>
         </div>
@@ -641,9 +645,14 @@
             </div>
           </div>
           <div class="hub-box">
-            <h4>2. Section Backup &amp; Exam Branch Merge (A + B + C)</h4>
-            <p>Export section JSON or merge Section A, B, and C files.</p>
+            <h4>2. Excel Roster Upload &amp; Section Merge (A + B + C)</h4>
+            <p>Upload your student list (and optional grades) from Excel/CSV, or merge Section JSON backups.</p>
             <div class="btn-stack">
+              <button type="button" class="btn btn-primary" onclick="downloadExcelTemplate()">Download Excel Roster Template (.xlsx)</button>
+              <label class="btn btn-accent" style="justify-content:center;">
+                Upload Excel / CSV Roster &amp; Marks (.xlsx, .csv)
+                <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcelRoster(event)" />
+              </label>
               <button type="button" class="btn" onclick="exportJsonBackup()">Export Current Data as JSON Backup</button>
               <label class="btn" style="justify-content:center;">
                 Import / Merge Section JSON File(s)
@@ -1276,18 +1285,47 @@ function updateGrade(ht, code, grade) {
   renderEntryTable();
 }
 
+function isAsciiDigit(ch) {
+  const code = ch.charCodeAt(0);
+  return code >= 48 && code <= 57;
+}
+
+function isAlphaNumOrPlus(ch) {
+  const code = ch.charCodeAt(0);
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || ch === '+';
+}
+
 function extractHallTicket(text) {
-  const tokens = text.split(/[^0-9A-Za-z+]+/);
-  for (const tok of tokens) {
-    if (tok.length === 12 && tok.startsWith('1209') && /^[0-9]+$/.test(tok)) return tok;
+  let buf = '';
+  for (let i = 0; i <= text.length; i++) {
+    const ch = i < text.length ? text.charAt(i) : ' ';
+    if (isAlphaNumOrPlus(ch)) {
+      buf += ch;
+    } else {
+      if (buf.length === 12 && buf.indexOf('1209') === 0) {
+        let allDigits = true;
+        for (let k = 0; k < buf.length; k++) {
+          if (!isAsciiDigit(buf.charAt(k))) {
+            allDigits = false;
+            break;
+          }
+        }
+        if (allDigits) return buf;
+      }
+      buf = '';
+    }
   }
   return null;
 }
 
 function extractTrailingGrade(line) {
-  const parts = line.trim().split(/\s+/);
-  if (!parts.length) return null;
-  const last = parts[parts.length - 1].toUpperCase();
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+  let idx = trimmed.length - 1;
+  while (idx >= 0 && trimmed.charAt(idx) !== ' ' && trimmed.charAt(idx) !== '\t') {
+    idx--;
+  }
+  const last = trimmed.slice(idx + 1).toUpperCase();
   return VALID_GRADES_SET.has(last) ? last : null;
 }
 
@@ -1299,7 +1337,9 @@ function parseOuPortalText() {
   const st = state.students.find(s => s.ht === ht);
   if (!st) return showToast(`HT ${ht} not found in current roster`);
   const subjects = getActiveSubjects();
-  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  const nl = String.fromCharCode(10);
+  const cr = String.fromCharCode(13);
+  const lines = raw.split(nl).map(l => l.split(cr).join('').trim()).filter(Boolean);
   let matched = 0;
   lines.forEach(line => {
     const g = extractTrailingGrade(line);
@@ -1331,6 +1371,134 @@ function saveNewStudent() {
 }
 function openCourseConfigModal() { if (!state.isAdmin) return showToast('Unlock Coordinator Mode first'); document.getElementById('courseConfigModal').classList.add('open'); }
 function saveCourseConfig() { document.getElementById('courseConfigModal').classList.remove('open'); refreshAll(); }
+function downloadExcelTemplate() {
+  if (typeof XLSX === 'undefined') return showToast('Excel library still loading — try again');
+  const subjects = getActiveSubjects();
+  const wb = XLSX.utils.book_new();
+  const headers = ['HT Number', 'Student Name', 'Gender', 'Section', '2nd Lang', 'Track', 'Group', ...subjects.map(s => s.code)];
+  const sampleRow1 = ['120925684001', 'SAMPLE STUDENT ONE', 'F', 'A', 'SANSKRIT', 'BA', '5A', ...subjects.map(() => 'A')];
+  const sampleRow2 = ['120925684002', 'SAMPLE STUDENT TWO', 'M', 'B', 'HINDI', 'FIN', '5B+5C', ...subjects.map(() => '')];
+  const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow1, sampleRow2]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Student Roster');
+  XLSX.writeFile(wb, `StMarys_BBA_${state.reg}_Sem${state.sem}_Roster_Template.xlsx`);
+  showToast('Downloaded Excel Roster Template');
+}
+
+function normalizeColKey(k) {
+  return String(k || '').toLowerCase().split(' ').join('').split('_').join('').split('-').join('').split('.').join('');
+}
+
+function importExcelRoster(evt) {
+  const file = evt.target.files && evt.target.files[0];
+  if (!file) return;
+  if (typeof XLSX === 'undefined') {
+    evt.target.value = '';
+    return showToast('Excel library still loading — try again in a second');
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+      if (!rows.length) {
+        showToast('Excel sheet appears empty');
+        return;
+      }
+      const subjects = getActiveSubjects();
+      const subCodes = subjects.map(s => s.code.toUpperCase());
+      let added = 0;
+      let updated = 0;
+
+      rows.forEach(row => {
+        const mapped = {};
+        Object.keys(row).forEach(rawKey => {
+          mapped[normalizeColKey(rawKey)] = String(row[rawKey]).trim();
+        });
+
+        const ht = mapped['htnumber'] || mapped['htno'] || mapped['ht'] || mapped['hallticket'] || mapped['hallticketnumber'] || mapped['rollno'] || mapped['id'] || '';
+        const name = (mapped['studentname'] || mapped['name'] || mapped['nameofthestudent'] || mapped['fullname'] || '').toUpperCase();
+        if (!ht || !name) return;
+
+        const genderRaw = (mapped['gender'] || mapped['sex'] || 'F').toUpperCase();
+        const gender = genderRaw.startsWith('M') ? 'M' : 'F';
+        const secRaw = (mapped['section'] || mapped['sec'] || 'A').toUpperCase();
+        const section = ['A', 'B', 'C'].includes(secRaw) ? secRaw : 'A';
+        const lang = (mapped['2ndlang'] || mapped['secondlanguage'] || mapped['lang'] || mapped['language'] || 'SANSKRIT').toUpperCase();
+        const track = (mapped['track'] || mapped['specialization'] || mapped['spec'] || 'BA').toUpperCase();
+        const group = mapped['group'] || mapped['teachinggroup'] || (section === 'A' ? '5A' : '5B+5C');
+
+        const incomingGrades = {};
+        Object.keys(row).forEach(rawKey => {
+          const upperKey = String(rawKey).trim().toUpperCase();
+          const codePart = upperKey.split(' ')[0].split('(')[0].trim();
+          if (subCodes.includes(codePart)) {
+            const gVal = String(row[rawKey]).trim().toUpperCase();
+            if (ALL_GRADES.includes(gVal) && gVal !== '') {
+              incomingGrades[codePart] = gVal;
+            }
+          }
+        });
+
+        const existingIdx = state.students.findIndex(s => s.ht === ht);
+        if (existingIdx >= 0) {
+          const ex = state.students[existingIdx];
+          ex.name = name;
+          ex.gender = gender;
+          ex.section = section;
+          ex.lang = lang;
+          ex.track = track;
+          ex.group = group;
+          if (!ex.reg) ex.reg = {};
+          if (!ex.rev) ex.rev = {};
+          Object.keys(incomingGrades).forEach(c => {
+            if (state.stage === 'regular') {
+              ex.reg[c] = incomingGrades[c];
+              if (!ex.rev[c]) ex.rev[c] = incomingGrades[c];
+            } else {
+              ex.rev[c] = incomingGrades[c];
+            }
+          });
+          updated++;
+        } else {
+          const regObj = {};
+          const revObj = {};
+          Object.keys(incomingGrades).forEach(c => {
+            if (state.stage === 'regular') {
+              regObj[c] = incomingGrades[c];
+              revObj[c] = incomingGrades[c];
+            } else {
+              revObj[c] = incomingGrades[c];
+            }
+          });
+          state.students.push({
+            ht,
+            name,
+            gender,
+            section,
+            lang,
+            track,
+            group,
+            reg: regObj,
+            rev: revObj
+          });
+          added++;
+        }
+      });
+
+      saveState();
+      refreshAll();
+      showToast(`Excel imported: ${added} added, ${updated} updated`);
+    } catch (err) {
+      console.error(err);
+      showToast('Could not read Excel file — check format');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  evt.target.value = '';
+}
+
 function exportExcelWorkbook() {
   if (typeof XLSX === 'undefined') return showToast('Excel library loading');
   const subjects = getActiveSubjects();
